@@ -1,0 +1,6 @@
+{
+  "name": "Job/Internship Portal with AI Recommendation System",
+  "description": "Premium career platform with deep navy gradient aesthetics, intelligent AI job recommendations, verified Indian stipend/salary listings, and interactive resume builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

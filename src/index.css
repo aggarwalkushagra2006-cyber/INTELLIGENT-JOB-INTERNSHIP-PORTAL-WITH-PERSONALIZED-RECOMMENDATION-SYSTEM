@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --accent-primary: #4F46E5;
+    --accent-secondary: #0EA5A4;
+    --text-primary: #1E293B;
+    --text-muted: #64748B;
+    --border-subtle: #E2E8F0;
+    font-family: var(--font-sans);
+  }
+
+  html:not(.dark),
+  html.light {
+    color-scheme: light;
+  }
+
+  html:not(.dark) body,
+  html.light body {
+    background-color: #F8FAFC;
+    color: #1E293B;
+    overflow-x: hidden;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html.dark body {
+    background-color: #0B1120;
+    color: #F8FAFC;
+    overflow-x: hidden;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle SaaS grid backdrop */
+html:not(.dark) .bg-tech-grid,
+html.light .bg-tech-grid {
+  background-size: 32px 32px;
+  background-image: radial-gradient(circle, rgba(79, 70, 229, 0.05) 1px, transparent 1px);
+}
+
+.dark .bg-tech-grid {
+  background-size: 32px 32px;
+  background-image: radial-gradient(circle, rgba(129, 140, 248, 0.07) 1px, transparent 1px);
+}
+
+/* Clean card elevation */
+.saas-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.dark .saas-card {
+  background-color: #0F172A;
+  border: 1px solid #1E293B;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.saas-card-hover {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.saas-card-hover:hover {
+  border-color: #C7D2FE;
+  box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
+  transform: translateY(-2px);
+}
+
+.dark .saas-card-hover:hover {
+  border-color: rgba(129, 140, 248, 0.35);
+  box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.45);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saas-card-hover:hover {
+    transform: none !important;
+  }
+}
+
+/* Custom scrollbars */
+html:not(.dark) ::-webkit-scrollbar,
+html.light ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+html:not(.dark) ::-webkit-scrollbar-track,
+html.light ::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+html:not(.dark) ::-webkit-scrollbar-thumb,
+html.light ::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+html:not(.dark) ::-webkit-scrollbar-thumb:hover,
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+.dark ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #0B1120;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #1E293B;
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}

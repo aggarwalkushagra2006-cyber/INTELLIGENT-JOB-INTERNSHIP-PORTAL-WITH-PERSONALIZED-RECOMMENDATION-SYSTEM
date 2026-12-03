@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatchPortal AI - Job & Internship Portal with Recommendation System</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#0B1120',
+                            900: '#0F172A',
+                            800: '#1E293B',
+                            700: '#334155',
+                        },
+                        royal: {
+                            500: '#3B82F6',
+                            600: '#2563EB',
+                            700: '#1D4ED8',
+                        },
+                        violet: {
+                            500: '#8B5CF6',
+                            600: '#7C3AED',
+                            700: '#6D28D9',
+                        },
+                        cyan: {
+                            400: '#38BDF8',
+                            500: '#06B6D4',
+                        }
+                    },
+                    animation: {
+                        'float-slow': 'float 8s ease-in-out infinite',
+                        'float-reverse': 'floatReverse 10s ease-in-out infinite',
+                        'pulse-glow': 'pulseGlow 4s ease-in-out infinite',
+                        'spin-slow': 'spin 20s linear infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                            '50%': { transform: 'translateY(-15px) rotate(2deg)' },
+                        },
+                        floatReverse: {
+                            '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
+                            '50%': { transform: 'translateY(15px) rotate(-2deg)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
+                            '50%': { opacity: '0.8', transform: 'scale(1.05)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Custom Premium CSS & Backgrounds */
+        :root {
+            --bg-deep-navy: #0B1120;
+            --primary-royal: #2563EB;
+            --secondary-violet: #7C3AED;
+            --accent-cyan: #38BDF8;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            background-color: var(--bg-deep-navy);
+            color: #F1F5F9;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Tech Atmosphere Pattern */
+        .tech-grid-pattern {
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.22) 0%, transparent 60%),
+                radial-gradient(circle at 100% 50%, rgba(124, 58, 237, 0.18) 0%, transparent 50%),
+                radial-gradient(circle at 0% 100%, rgba(56, 189, 248, 0.15) 0%, transparent 50%),
+                radial-gradient(rgba(255, 255, 255, 0.08) 1.2px, transparent 1.2px);
+            background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
+            background-position: 0 0, 0 0, 0 0, 0 0;
+        }
+
+        /* Light Theme Adaptation */
+        html:not(.dark) body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        html:not(.dark) .tech-grid-pattern {
+            background-image:
+                radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.10) 0%, transparent 60%),
+                radial-gradient(circle at 100% 50%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+                radial-gradient(rgba(15, 23, 42, 0.06) 1.2px, transparent 1.2px);
+            background-size: 100% 100%, 100% 100%, 28px 28px;
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.36);
+        }
+
+        html:not(.dark) .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Card Hover Effects */
+        .job-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .job-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(56, 189, 248, 0.4);
+            box-shadow: 0 12px 30px -10px rgba(37, 99, 235, 0.3);
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #60A5FA 0%, #A78BFA 50%, #38BDF8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-badge {
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(124, 58, 237, 0.2) 100%);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        /* Accessibility: Reduced Motion */
+        @media (prefers-reduced-motion: reduce) {
+            .animate-float-slow, .animate-float-reverse, .animate-pulse-glow, .animate-spin-slow {
+                animation: none !important;
+            }
+            * {
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0B1120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2563EB;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="tech-grid-pattern antialiased text-slate-100 selection:bg-royal-600 selection:text-white">
+
+    <!-- Ambient Glowing Gradient Orbs -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-royal-600/20 rounded-full blur-3xl animate-pulse-glow"></div>
+        <div class="absolute top-1/3 -right-32 w-96 h-96 bg-violet-600/20 rounded-full blur-3xl animate-pulse-glow" style="animation-delay: 2s;"></div>
+        <div class="absolute bottom-10 left-1/3 w-80 h-80 bg-cyan-400/15 rounded-full blur-3xl animate-pulse-glow" style="animation-delay: 4s;"></div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="sticky top-0 z-50 glass-card border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+
+                <!-- Brand / Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-royal-600 via-violet-600 to-cyan-400 p-0.5 shadow-lg shadow-royal-600/30">
+                        <div class="w-full h-full bg-navy-950 rounded-[10px] flex items-center justify-center">
+                            <i data-lucide="cpu" class="w-6 h-6 text-cyan-400"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xl font-extrabold tracking-tight text-white dark:text-white font-sans">MatchPortal</span>
+                            <span class="px-2 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-royal-600/30 text-cyan-400 border border-royal-500/40 rounded-full">AI</span>
+                        </div>
+                        <p class="text-xs text-slate-400 font-medium">Job & Internship Portal</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links (Desktop) -->
+                <div class="hidden lg:flex items-center gap-1 bg-navy-900/60 p-1.5 rounded-xl border border-slate-800">
+                    <button onclick="switchTab('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition text-cyan-400 bg-royal-600/20 border border-royal-500/30">Home</button>
+                    <button onclick="switchTab('jobs')" id="nav-jobs" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition">Find Jobs</button>
+                    <button onclick="switchTab('internships')" id="nav-internships" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition">Internships</button>
+                    <button onclick="switchTab('recommendations')" id="nav-recommendations" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-violet-400"></i> AI Match
+                    </button>
+                    <button onclick="switchTab('resume')" id="nav-resume" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition">Resume Builder</button>
+                    <button onclick="switchTab('applications')" id="nav-applications" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition">Applications</button>
+                    <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/50 transition flex items-center gap-1.5">
+                        <i data-lucide="user" class="w-4 h-4 text-cyan-400"></i> Profile
+                    </button>
+                </div>
+
+                <!-- Right Controls & Persona Switcher -->
+                <div class="flex items-center gap-3">
+
+                    <!-- Real-Time Persona Switcher -->
+                    <div class="relative hidden sm:block">
+                        <button onclick="togglePersonaDropdown()" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 transition text-xs font-medium text-slate-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="currentPersonaLabel">Persona: Aarav Patel (ML)</span>
+                            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </button>
+
+                        <!-- Persona Dropdown Menu -->
+                        <div id="personaMenu" class="hidden absolute right-0 mt-2 w-72 glass-card rounded-2xl p-2 shadow-2xl border border-slate-700/80 z-50">
+                            <div class="px-3 py-2 border-b border-slate-800 mb-1">
+                                <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Select AI Candidate Persona</p>
+                                <p class="text-[11px] text-slate-400">Watch jobs automatically re-score!</p>
+                            </div>
+                            <button onclick="selectPersona('aarav')" class="w-full text-left p-2.5 rounded-xl hover:bg-royal-600/20 hover:border-royal-500/30 border border-transparent transition flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-royal-600/30 text-royal-400 flex items-center justify-center font-bold text-xs">AP</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Aarav Patel</p>
+                                    <p class="text-[10px] text-slate-400">Machine Learning & Data Science</p>
+                                </div>
+                            </button>
+                            <button onclick="selectPersona('sophia')" class="w-full text-left p-2.5 rounded-xl hover:bg-royal-600/20 hover:border-royal-500/30 border border-transparent transition flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-violet-600/30 text-violet-400 flex items-center justify-center font-bold text-xs">SR</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Sophia Rodriguez</p>
+                                    <p class="text-[10px] text-slate-400">Frontend & React Engineer</p>
+                                </div>
+                            </button>
+                            <button onclick="selectPersona('marcus')" class="w-full text-left p-2.5 rounded-xl hover:bg-royal-600/20 hover:border-royal-500/30 border border-transparent transition flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-cyan-600/30 text-cyan-400 flex items-center justify-center font-bold text-xs">MV</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Marcus Vance</p>
+                                    <p class="text-[10px] text-slate-400">Full-Stack Python & DevOps</p>
+                                </div>
+                            </button>
+                            <button onclick="selectPersona('priya')" class="w-full text-left p-2.5 rounded-xl hover:bg-royal-600/20 hover:border-royal-500/30 border border-transparent transition flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-pink-600/30 text-pink-400 flex items-center justify-center font-bold text-xs">PS</div>
+                                <div>
+                                    <p class="text-xs font-bold text-white">Priya Sharma</p>
+                                    <p class="text-[10px] text-slate-400">UI/UX & Product Design</p>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Theme Toggle -->
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition" title="Toggle Light/Dark Theme">
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden text-indigo-600"></i>
+                    </button>
+
+                    <!-- Profile Avatar / Login -->
+                    <div class="relative">
+                        <button onclick="toggleProfileMenu()" class="flex items-center gap-2 p-1 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 transition">
+                            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-royal-600 to-violet-600 flex items-center justify-center font-bold text-xs text-white" id="userAvatarText">
+                                AP
+                            </div>
+                        </button>
+
+                        <div id="userProfileMenu" class="hidden absolute right-0 mt-2 w-56 glass-card rounded-2xl p-2 shadow-2xl border border-slate-700/80 z-50">
+                            <div class="px-3 py-2 border-b border-slate-800">
+                                <p class="text-xs font-bold text-white" id="profileNameDisplay">Aarav Patel</p>
+                                <p class="text-[11px] text-slate-400" id="profileEmailDisplay">aarav.patel@example.com</p>
+                            </div>
+                            <button onclick="switchTab('profile')" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg flex items-center gap-2">
+                                <i data-lucide="user" class="w-4 h-4 text-cyan-400"></i> Profile
+                            </button>
+                            <button onclick="switchTab('recruiter')" class="w-full text-left px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg flex items-center gap-2">
+                                <i data-lucide="briefcase" class="w-4 h-4 text-violet-400"></i> Recruiter Portal
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Mobile Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="lg:hidden p-2.5 rounded-xl bg-slate-800/80 text-slate-300 hover:text-white">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <div id="mobileDrawer" class="hidden lg:hidden glass-card border-b border-slate-800 px-4 pt-2 pb-6 space-y-2">
+            <button onclick="switchTab('home')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Home</button>
+            <button onclick="switchTab('jobs')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Find Jobs</button>
+            <button onclick="switchTab('internships')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Internships</button>
+            <button onclick="switchTab('recommendations')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">AI Recommendations</button>
+            <button onclick="switchTab('resume')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Resume Builder</button>
+            <button onclick="switchTab('applications')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Applications</button>
+            <button onclick="switchTab('profile')" class="w-full text-left px-3 py-2 text-sm font-medium text-cyan-300 hover:bg-slate-800 rounded-lg flex items-center gap-2">
+                <i data-lucide="user" class="w-4 h-4 text-cyan-400"></i> Profile
+            </button>
+            <button onclick="switchTab('recruiter')" class="w-full text-left px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 rounded-lg">Recruiter Portal</button>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+
+        <!-- ==================== HOME TAB ==================== -->
+        <section id="tab-home" class="space-y-16">
+
+            <!-- Hero Section -->
+            <div class="relative pt-6 pb-12 lg:py-16">
+                <!-- Soft Glow behind Hero Heading -->
+                <div class="absolute -top-10 left-1/4 w-96 h-96 bg-royal-600/30 rounded-full blur-[120px] pointer-events-none" aria-hidden="true"></div>
+                <div class="absolute top-1/2 right-10 w-80 h-80 bg-violet-600/25 rounded-full blur-[100px] pointer-events-none" aria-hidden="true"></div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+
+                    <!-- Left Column: Copy & Actions -->
+                    <div class="lg:col-span-7 space-y-8">
+
+                        <!-- AI Badge Tag -->
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full gradient-badge backdrop-blur-md">
+                            <span class="flex h-2 w-2 relative">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-400"></span>
+                            </span>
+                            <span class="text-xs font-bold tracking-wide uppercase text-cyan-300">Next-Gen Hybrid AI Matcher</span>
+                        </div>
+
+                        <!-- Hero Heading -->
+                        <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.12]">
+                            Discover Your Future.<br>
+                            <span class="gradient-text">Find Your Perfect Opportunity.</span>
+                        </h1>
+
+                        <!-- Hero Subtitle -->
+                        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl font-normal">
+                            Explore personalized jobs and internships powered by intelligent recommendations tailored to your skills, interests, and career goals.
+                        </p>
+
+                        <!-- Action Buttons -->
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 pt-2">
+                            <button onclick="switchTab('jobs')" class="px-8 py-4 rounded-xl bg-gradient-to-r from-royal-600 via-royal-500 to-violet-600 hover:from-royal-500 hover:to-violet-500 text-white font-bold text-base shadow-xl shadow-royal-600/30 hover:shadow-royal-600/50 hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+                                <i data-lucide="compass" class="w-5 h-5"></i>
+                                Explore Opportunities
+                            </button>
+
+                            <button onclick="switchTab('resume')" class="px-8 py-4 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-200 hover:text-white font-bold text-base border border-slate-700/80 shadow-lg hover:-translate-y-0.5 transition flex items-center justify-center gap-2">
+                                <i data-lucide="file-text" class="w-5 h-5 text-cyan-400"></i>
+                                Build Your Resume
+                            </button>
+                        </div>
+
+                        <!-- Platform Proof Stats -->
+                        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80">
+                            <div>
+                                <p class="text-2xl sm:text-3xl font-extrabold text-white">98.4%</p>
+                                <p class="text-xs text-slate-400 font-medium">Match Accuracy</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl sm:text-3xl font-extrabold text-white">1,250+</p>
+                                <p class="text-xs text-slate-400 font-medium">Active Listings</p>
+                            </div>
+                            <div>
+                                <p class="text-2xl sm:text-3xl font-extrabold text-white">₹18 LPA</p>
+                                <p class="text-xs text-slate-400 font-medium">Avg Compensation</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Abstract AI Graphic Visual -->
+                    <div class="lg:col-span-5 relative flex justify-center">
+
+                        <!-- Glowing Backplate -->
+                        <div class="absolute inset-0 bg-gradient-to-tr from-royal-600/20 via-violet-600/20 to-cyan-400/20 rounded-3xl blur-2xl"></div>
+
+                        <!-- Main Abstract Interactive Graphic Canvas -->
+                        <div class="relative w-full max-w-md glass-card rounded-3xl p-6 border border-slate-700/80 shadow-2xl space-y-5 animate-float-slow">
+
+                            <!-- SVG Node Connection Background Overlay -->
+                            <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-30" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M50 100 Q 200 50 350 150 T 200 350" stroke="url(#paint0_linear)" stroke-width="2" stroke-dasharray="4 4" />
+                                <circle cx="50" cy="100" r="4" fill="#38BDF8" />
+                                <circle cx="350" cy="150" r="4" fill="#7C3AED" />
+                                <circle cx="200" cy="350" r="4" fill="#2563EB" />
+                                <defs>
+                                    <linearGradient id="paint0_linear" x1="50" y1="100" x2="350" y2="350" gradientUnits="userSpaceOnUse">
+                                        <stop stop-color="#38BDF8"/>
+                                        <stop offset="0.5" stop-color="#7C3AED"/>
+                                        <stop offset="1" stop-color="#2563EB"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+
+                            <!-- Top Matching Indicator Badge -->
+                            <div class="flex items-center justify-between bg-navy-900/90 p-3 rounded-2xl border border-slate-700/60 shadow-lg">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-navy-950 font-bold text-sm shadow-md">
+                                        <i data-lucide="sparkles" class="w-5 h-5 text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-400">AI Compatibility Engine</p>
+                                        <p class="text-sm font-extrabold text-white">Optimal Job Vector</p>
+                                    </div>
+                                </div>
+                                <span class="px-3 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-full font-black text-sm">
+                                    96% Match
+                                </span>
+                            </div>
+
+                            <!-- Floating Job Visual Card Sample -->
+                            <div class="glass-card p-4 rounded-2xl border border-slate-700/80 space-y-3 transform hover:scale-[1.02] transition">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-royal-600/20 border border-royal-500/30 flex items-center justify-center text-royal-400 font-extrabold">
+                                            AI
+                                        </div>
+                                        <div>
+                                            <h4 class="text-sm font-extrabold text-white">AI Engineer & NLP Specialist</h4>
+                                            <p class="text-xs text-slate-400">DeepMind Labs • Bengaluru</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-1.5 pt-1">
+                                    <span class="px-2 py-0.5 rounded-md bg-royal-600/30 text-cyan-300 text-[11px] font-semibold border border-royal-500/30">Python</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-violet-600/30 text-violet-300 text-[11px] font-semibold border border-violet-500/30">PyTorch</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-cyan-600/30 text-cyan-300 text-[11px] font-semibold border border-cyan-500/30">Transformers</span>
+                                </div>
+
+                                <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
+                                    <span class="font-bold text-emerald-400">₹28,00,000 / yr</span>
+                                    <span class="flex items-center gap-1 text-royal-400 font-semibold"><i data-lucide="check-circle2" class="w-3.5 h-3.5"></i> Skills Verified</span>
+                                </div>
+                            </div>
+
+                            <!-- Floating Skill Overlay Badge -->
+                            <div class="flex items-center justify-between bg-slate-900/90 p-3 rounded-2xl border border-slate-700/80 shadow-xl">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+                                    <span class="text-xs font-semibold text-slate-300">Semantic Vector Alignment</span>
+                                </div>
+                                <span class="text-xs font-mono font-bold text-cyan-400">Cosine Sim: 0.942</span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ==================== AI RECOMMENDATION SECTION ==================== -->
+            <div id="aiRecommendationAnchor" class="relative rounded-3xl p-8 lg:p-12 overflow-hidden border border-royal-500/30 shadow-2xl bg-gradient-to-br from-navy-900 via-royal-950/80 to-violet-950/80">
+
+                <!-- Radial Glow behind AI Section -->
+                <div class="absolute top-0 right-0 w-96 h-96 bg-royal-600/20 rounded-full blur-[100px] pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 w-96 h-96 bg-violet-600/20 rounded-full blur-[100px] pointer-events-none"></div>
+
+                <div class="relative z-10 space-y-8">
+
+                    <!-- Section Header -->
+                    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-slate-800/80 pb-6">
+                        <div class="space-y-2">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-600/20 border border-violet-500/40 text-violet-300 text-xs font-bold uppercase tracking-wider">
+                                <i data-lucide="brain-circuit" class="w-4 h-4"></i> Tailored Opportunities
+                            </div>
+                            <h2 class="text-3xl sm:text-4xl font-extrabold text-white">
+                                AI Recommended <span class="gradient-text">For You</span>
+                            </h2>
+                            <p class="text-slate-300 text-sm max-w-xl">
+                                Real-time match scores calculated by comparing your skill vector, bio semantics, and role preferences against available jobs.
+                            </p>
+                        </div>
+
+                        <!-- Active Candidate Banner Info -->
+                        <div class="glass-card px-4 py-3 rounded-2xl border border-slate-700/80 flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-royal-600 to-violet-600 flex items-center justify-center font-black text-white text-sm" id="recommendationPersonaAvatar">
+                                AP
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-400 font-medium">Scoring Profile</p>
+                                <p class="text-sm font-extrabold text-white" id="recommendationPersonaName">Aarav Patel</p>
+                            </div>
+                            <button onclick="togglePersonaDropdown()" class="px-3 py-1.5 rounded-lg bg-royal-600/20 text-cyan-300 text-xs font-bold hover:bg-royal-600/30 transition">
+                                Switch
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Recommended Jobs Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="aiRecommendedContainer">
+                        <!-- Dynamic Recommended Cards Populated by JS -->
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ==================== FEATURED JOB & INTERNSHIP LISTINGS ==================== -->
+            <div class="space-y-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Explore All Opportunities</h2>
+                        <p class="text-slate-400 text-sm mt-1">Hand-picked tech positions with verified HR contact details and competitive compensation.</p>
+                    </div>
+                    <button onclick="switchTab('jobs')" class="text-sm font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1.5">
+                        View All <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Featured Jobs Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="homeFeaturedContainer">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- ==================== JOBS TAB ==================== -->
+        <section id="tab-jobs" class="hidden space-y-8">
+
+            <div class="space-y-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Full-Time Job Openings</h1>
+                <p class="text-slate-400 text-sm">Filter positions by keyword, location, and AI recommendation match.</p>
+            </div>
+
+            <!-- Filter Controls Bar -->
+            <div class="glass-card p-6 rounded-2xl border border-slate-800 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                    <div class="md:col-span-6 relative">
+                        <i data-lucide="search" class="w-5 h-5 absolute left-3.5 top-3.5 text-slate-400"></i>
+                        <input type="text" id="jobSearchInput" placeholder="Search by job title, company, or required skill..." oninput="renderJobsTab()" class="w-full pl-11 pr-4 py-3 bg-navy-900/90 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-royal-500">
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <select id="jobLocationSelect" onchange="renderJobsTab()" class="w-full px-4 py-3 bg-navy-900/90 border border-slate-700/80 rounded-xl text-sm text-white focus:outline-none focus:border-royal-500">
+                            <option value="">All Locations</option>
+                            <option value="Bengaluru">Bengaluru</option>
+                            <option value="Hyderabad">Hyderabad</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Remote">Remote</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <select id="jobMinMatchSelect" onchange="renderJobsTab()" class="w-full px-4 py-3 bg-navy-900/90 border border-slate-700/80 rounded-xl text-sm text-white focus:outline-none focus:border-royal-500">
+                            <option value="0">All Match Percentages</option>
+                            <option value="80">Exceptional Match (80%+)</option>
+                            <option value="60">Good Match (60%+)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Jobs Cards Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="jobsTabContainer">
+                <!-- Dynamic Job Cards -->
+            </div>
+        </section>
+
+
+        <!-- ==================== INTERNSHIPS TAB ==================== -->
+        <section id="tab-internships" class="hidden space-y-8">
+            <div class="space-y-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Internship Opportunities</h1>
+                <p class="text-slate-400 text-sm">Kickstart your career with high-impact internships offering monthly stipends and mentorship.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="internshipsTabContainer">
+                <!-- Dynamic Internship Cards -->
+            </div>
+        </section>
+
+
+        <!-- ==================== AI RECOMMENDATIONS DEDICATED TAB ==================== -->
+        <section id="tab-recommendations" class="hidden space-y-8">
+            <div class="space-y-3">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-600/20 text-violet-300 text-xs font-bold border border-violet-500/40">
+                    <i data-lucide="cpu" class="w-4 h-4"></i> Recommendation Radar
+                </div>
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">AI Skill Breakdown & Match Analysis</h1>
+                <p class="text-slate-400 text-sm">Deep semantic alignment analysis for <span class="text-cyan-400 font-bold" id="recTabPersonaName">Aarav Patel</span>.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="dedicatedRecContainer">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+
+        <!-- ==================== RESUME BUILDER TAB ==================== -->
+        <section id="tab-resume" class="hidden space-y-8">
+            <div class="space-y-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">AI Resume Skill Extractor</h1>
+                <p class="text-slate-400 text-sm">Paste your resume text or bio to automatically extract skills and update your candidate vector in real-time.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-7 glass-card p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-white flex items-center justify-between">
+                            <span>Paste Resume or Project Text</span>
+                            <span class="text-xs text-slate-400">Supports text & markdown</span>
+                        </label>
+                        <textarea id="resumeTextarea" rows="10" placeholder="e.g. Computer Science student experienced with Python, React, Flask, Scikit-learn, Docker, and MySQL. Built an AI recommendations engine using TF-IDF and cosine similarity..." class="w-full p-4 bg-navy-900/90 border border-slate-700/80 rounded-2xl text-sm text-white focus:outline-none focus:border-royal-500 font-mono"></textarea>
+                    </div>
+
+                    <button onclick="extractSkillsFromResumeText()" class="w-full py-4 rounded-xl bg-gradient-to-r from-royal-600 to-violet-600 hover:from-royal-500 hover:to-violet-500 text-white font-bold text-sm shadow-xl shadow-royal-600/30 transition flex items-center justify-center gap-2">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-cyan-300"></i> Extract & Add Skills
+                    </button>
+                </div>
+
+                <div class="lg:col-span-5 glass-card p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
+                    <h3 class="text-xl font-extrabold text-white">Extracted Skill Tags</h3>
+                    <div class="flex flex-wrap gap-2" id="extractedSkillsContainer">
+                        <span class="px-3 py-1.5 rounded-xl bg-royal-600/30 text-cyan-300 text-xs font-bold border border-royal-500/40">Python</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-royal-600/30 text-cyan-300 text-xs font-bold border border-royal-500/40">Machine Learning</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-royal-600/30 text-cyan-300 text-xs font-bold border border-royal-500/40">Data Science</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-royal-600/30 text-cyan-300 text-xs font-bold border border-royal-500/40">SQL</span>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-navy-900/80 border border-slate-800 text-xs text-slate-300 space-y-2">
+                        <p class="font-bold text-cyan-400 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-4 h-4"></i> Active Candidate Profile Updated
+                        </p>
+                        <p>Changes apply instantly to your AI recommendation matching score.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ==================== APPLICATIONS TAB ==================== -->
+        <section id="tab-applications" class="hidden space-y-8">
+            <div class="space-y-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Your Applications</h1>
+                <p class="text-slate-400 text-sm">Track your submissions, interview milestones, and application pipeline.</p>
+            </div>
+
+            <!-- Application Status Distribution Donut Card -->
+            <div class="glass-card p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-6" id="appPipelineCard">
+                <div class="flex items-center gap-6">
+                    <div class="relative w-28 h-28 shrink-0 flex items-center justify-center" id="donutContainer">
+                        <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100" id="donutSvg">
+                            <circle cx="50" cy="50" r="38" stroke="#1E293B" stroke-width="12" fill="transparent" />
+                            <circle id="donutSegmentApplied" cx="50" cy="50" r="38" stroke="#3B82F6" stroke-width="12" fill="transparent" stroke-dasharray="238.7" stroke-dashoffset="238.7" stroke-linecap="round" />
+                            <circle id="donutSegmentReview" cx="50" cy="50" r="38" stroke="#F59E0B" stroke-width="12" fill="transparent" stroke-dasharray="238.7" stroke-dashoffset="238.7" stroke-linecap="round" />
+                            <circle id="donutSegmentAccepted" cx="50" cy="50" r="38" stroke="#10B981" stroke-width="12" fill="transparent" stroke-dasharray="238.7" stroke-dashoffset="238.7" stroke-linecap="round" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            <span class="text-base font-extrabold text-white font-mono" id="donutTotalCount">0</span>
+                            <span class="text-[9px] uppercase tracking-wider text-slate-400">Total</span>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-1">Status Pipeline Distribution</h3>
+                        <p class="text-xs text-slate-400 max-w-sm">Live breakdown of active submissions across hiring stages.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 flex-wrap justify-center">
+                    <div class="px-3.5 py-2 rounded-2xl bg-blue-950/60 border border-blue-500/40 text-left">
+                        <span class="text-[10px] uppercase font-bold text-slate-300 block">Applied</span>
+                        <span class="text-base font-bold text-blue-400 font-mono" id="countApplied">0</span>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-2xl bg-amber-950/60 border border-amber-500/40 text-left">
+                        <span class="text-[10px] uppercase font-bold text-slate-300 block">Under Review</span>
+                        <span class="text-base font-bold text-amber-400 font-mono" id="countReview">0</span>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-left">
+                        <span class="text-[10px] uppercase font-bold text-slate-300 block">Accepted</span>
+                        <span class="text-base font-bold text-emerald-400 font-mono" id="countAccepted">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4" id="applicationsListContainer">
+                <!-- Applications list populated by JS -->
+            </div>
+        </section>
+
+
+        <!-- ==================== PROFILE TAB ==================== -->
+        <section id="tab-profile" class="hidden space-y-8">
+            <!-- Profile Header Card -->
+            <div class="glass-card p-6 sm:p-8 rounded-3xl border border-slate-800 space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 pb-6 border-b border-slate-800">
+                    <div class="flex items-center gap-5">
+                        <div class="relative group shrink-0">
+                            <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-tr from-royal-600 to-violet-600 flex items-center justify-center font-extrabold text-2xl text-white shadow-xl overflow-hidden" id="profileTabAvatar">
+                                <span id="profileAvatarText">AP</span>
+                            </div>
+                            <label for="profilePhotoInput" class="absolute inset-0 bg-black/60 rounded-2xl opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white text-xs font-semibold cursor-pointer transition">
+                                <i data-lucide="camera" class="w-4 h-4 mb-0.5"></i>
+                                <span>Upload</span>
+                            </label>
+                            <input type="file" id="profilePhotoInput" accept="image/png, image/jpeg, image/webp" class="hidden" onchange="handleProfilePhotoUpload(event)">
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-2xl font-extrabold text-white" id="profileTabName">Aarav Patel</h2>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-950 text-cyan-300 border border-blue-500/40">Verified Candidate</span>
+                            </div>
+                            <p class="text-slate-400 text-sm mt-0.5" id="profileTabTitle">Machine Learning & Data Science Student</p>
+                            <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400 mt-2">
+                                <span id="profileTabEmail">aarav.patel@example.com</span>
+                                <span>•</span>
+                                <span id="profileTabPhone">+91 98765 43210</span>
+                                <span>•</span>
+                                <span id="profileTabLocation">Bengaluru, India</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col items-start sm:items-end gap-3 shrink-0">
+                        <div class="flex items-center gap-2">
+                            <button onclick="toggleEditProfile()" id="btnEditProfile" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition">
+                                Edit Profile
+                            </button>
+                            <button onclick="switchTab('recommendations')" class="px-4 py-2 rounded-xl bg-royal-600 hover:bg-royal-500 text-white text-xs font-bold shadow-md shadow-royal-600/30 transition flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> View AI Match
+                            </button>
+                        </div>
+                        <!-- Profile Strength Meter -->
+                        <div class="w-44 bg-navy-900 p-2 rounded-xl border border-slate-800 text-xs">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-slate-400">Profile Strength</span>
+                                <span class="text-cyan-400 font-mono font-bold" id="profileCompletionText">90%</span>
+                            </div>
+                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-royal-600 to-cyan-400 rounded-full" id="profileCompletionBar" style="width: 90%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View Mode / Display Container -->
+                <div id="profileViewContainer" class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-navy-900/60 border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-royal-500 flex items-center gap-1.5">
+                                <i data-lucide="graduation-cap" class="w-4 h-4"></i> Academic Credentials
+                            </h3>
+                            <div><span class="text-slate-400">College: </span><span class="text-white font-semibold" id="viewCollege">Indian Institute of Technology / Tech Institute</span></div>
+                            <div><span class="text-slate-400">Degree: </span><span class="text-slate-200" id="viewDegree">B.Tech Computer Science & Engineering</span></div>
+                            <div><span class="text-slate-400">Current Semester: </span><span class="text-slate-200" id="viewSemester">Semester 6 / Pre-Final Year</span></div>
+                            <div><span class="text-slate-400">Graduation Year: </span><span class="text-emerald-400 font-mono font-semibold" id="viewGraduation">2027</span></div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-navy-900/60 border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                                <i data-lucide="briefcase" class="w-4 h-4"></i> Career Expectations
+                            </h3>
+                            <div><span class="text-slate-400">Expected Salary (CTC): </span><span class="text-emerald-400 font-mono font-bold" id="viewSalary">₹16,00,000 - ₹22,00,000 / yr</span></div>
+                            <div><span class="text-slate-400">Expected Stipend: </span><span class="text-cyan-300 font-mono font-bold" id="viewStipend">₹45,000 - ₹60,000 / mo</span></div>
+                            <div><span class="text-slate-400">Target Locations: </span><span class="text-slate-200" id="viewLocations">Bengaluru / Gurgaon / Remote</span></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-navy-900/60 border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-400 flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i> Technical Competencies
+                            </h3>
+                            <div class="flex flex-wrap gap-1.5 pt-1" id="profileTabSkills">
+                                <!-- Rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-navy-900/60 border border-slate-800 space-y-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                                <i data-lucide="globe" class="w-4 h-4"></i> Profiles & Social Links
+                            </h3>
+                            <div><span class="text-slate-400">LinkedIn: </span><span class="text-cyan-400" id="viewLinkedin">linkedin.com/in/kushagra-aggarwal</span></div>
+                            <div><span class="text-slate-400">GitHub: </span><span class="text-cyan-400" id="viewGithub">github.com/aggarwalkushagra2006-cyber</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Mode Form (Hidden by default) -->
+                <form id="profileEditForm" onsubmit="saveProfileChanges(event)" class="hidden space-y-4 text-xs">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Full Name</label>
+                            <input type="text" id="editName" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Email Address</label>
+                            <input type="email" id="editEmail" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Phone Number</label>
+                            <input type="text" id="editPhone" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Current City</label>
+                            <input type="text" id="editLocation" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">College / University</label>
+                            <input type="text" id="editCollege" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Degree & Major</label>
+                            <input type="text" id="editDegree" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Expected Salary (₹ LPA)</label>
+                            <input type="text" id="editSalary" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Expected Stipend (₹/mo)</label>
+                            <input type="text" id="editStipend" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-slate-400 mb-1">Technical Skills (Comma separated)</label>
+                            <input type="text" id="editSkills" class="w-full p-2.5 bg-navy-900 border border-slate-700 rounded-xl text-white">
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-2">
+                        <button type="button" onclick="toggleEditProfile()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-royal-600 hover:bg-royal-500 text-white text-xs font-bold shadow-md shadow-royal-600/30">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+
+        <!-- ==================== RECRUITER TAB ==================== -->
+        <section id="tab-recruiter" class="hidden space-y-8">
+            <div class="space-y-3">
+                <h1 class="text-3xl sm:text-4xl font-extrabold text-white">Recruiter Portal & Job Posting</h1>
+                <p class="text-slate-400 text-sm">Post new opportunities and let AI score candidates automatically.</p>
+            </div>
+
+            <form onsubmit="postNewJob(event)" class="glass-card p-8 rounded-3xl border border-slate-800 space-y-6 max-w-3xl">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-300">Job Title</label>
+                        <input type="text" id="recJobTitle" required placeholder="e.g. Senior Frontend Engineer" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-300">Company Name</label>
+                        <input type="text" id="recCompany" required placeholder="e.g. Stripe" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-300">Location</label>
+                        <input type="text" id="recLocation" required placeholder="e.g. Bengaluru / Remote" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-300">Compensation (₹)</label>
+                        <input type="text" id="recSalary" required placeholder="e.g. ₹18,00,000 / yr" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-300">Type</label>
+                        <select id="recType" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                            <option value="Full-time">Full-time</option>
+                            <option value="Internship">Internship</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-slate-300">Required Skills (comma separated)</label>
+                    <input type="text" id="recSkills" required placeholder="React, TypeScript, Tailwind, REST API" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="text-xs font-bold text-slate-300">HR Contact Email</label>
+                    <input type="email" id="recHrEmail" required placeholder="hr@company.com" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-sm text-white">
+                </div>
+
+                <button type="submit" class="w-full py-4 rounded-xl bg-gradient-to-r from-royal-600 to-violet-600 hover:from-royal-500 hover:to-violet-500 text-white font-bold text-sm shadow-xl shadow-royal-600/30 transition">
+                    Post Opportunity & Activate AI Scouting
+                </button>
+            </form>
+        </section>
+
+    </main>
+
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 space-y-3 pointer-events-none"></div>
+
+    <!-- Application Modal -->
+    <div id="applyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-950/80 backdrop-blur-md">
+        <div class="glass-card max-w-lg w-full p-6 sm:p-8 rounded-3xl border border-slate-700/80 shadow-2xl space-y-6 relative">
+            <button onclick="closeApplyModal()" class="absolute top-6 right-6 p-2 text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="space-y-2">
+                <span class="px-2.5 py-1 rounded-full bg-royal-600/20 text-cyan-400 text-xs font-bold border border-royal-500/30">Application Flow</span>
+                <h3 class="text-2xl font-extrabold text-white" id="modalJobTitle">Job Title</h3>
+                <p class="text-xs text-slate-400" id="modalCompanyInfo">Company • Location</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-navy-900/90 border border-slate-800 space-y-2 text-xs">
+                <div class="flex justify-between text-slate-300">
+                    <span>AI Calculated Match:</span>
+                    <span class="font-bold text-emerald-400" id="modalMatchScore">94% Match</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                    <span>HR Contact:</span>
+                    <span class="font-mono text-cyan-300" id="modalHrEmail">hr@company.com</span>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="text-xs font-bold text-slate-300">Cover Note / Bio Summary</label>
+                    <textarea id="modalCoverNote" rows="3" class="w-full p-3 bg-navy-900 border border-slate-700 rounded-xl text-xs text-white" placeholder="Introduce yourself and explain why you're a great fit..."></textarea>
+                </div>
+                <button onclick="confirmApplication()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-royal-600 to-violet-600 text-white font-bold text-sm shadow-xl shadow-royal-600/30">
+                    Submit Application
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // Data Models
+        const personas = {
+            aarav: {
+                id: 'aarav',
+                name: 'Aarav Patel',
+                headline: 'Machine Learning & Data Science Student',
+                email: 'aarav.patel@example.com',
+                avatarText: 'AP',
+                skills: ['python', 'machine learning', 'data science', 'sql', 'tensorflow', 'pytorch', 'scikit-learn', 'deep learning'],
+                bio: 'Passionately working on deep learning models and natural language processing applications. Strong background in Python and statistical data analysis.'
+            },
+            sophia: {
+                id: 'sophia',
+                name: 'Sophia Rodriguez',
+                headline: 'Frontend & React Developer',
+                email: 'sophia.rodriguez@example.com',
+                avatarText: 'SR',
+                skills: ['react', 'javascript', 'typescript', 'tailwind', 'html', 'css', 'next.js', 'figma', 'ui/ux'],
+                bio: 'Creative frontend developer building crisp responsive web interfaces with React, Next.js, and modern CSS design systems.'
+            },
+            marcus: {
+                id: 'marcus',
+                name: 'Marcus Vance',
+                headline: 'Full-Stack Python & DevOps Engineer',
+                email: 'marcus.vance@example.com',
+                avatarText: 'MV',
+                skills: ['python', 'django', 'flask', 'docker', 'kubernetes', 'aws', 'postgresql', 'git', 'rest api', 'cicd'],
+                bio: 'Full-stack software engineer focused on building robust Python backend APIs and deploying microservices on AWS.'
+            },
+            priya: {
+                id: 'priya',
+                name: 'Priya Sharma',
+                headline: 'Product & UI/UX Designer',
+                email: 'priya.sharma@example.com',
+                avatarText: 'PS',
+                skills: ['figma', 'ui/ux', 'user research', 'wireframing', 'prototyping', 'product management', 'agile', 'html'],
+                bio: 'User experience designer driven by user-centered research, sleek design systems, and product prototyping.'
+            }
+        };
+
+        let currentPersona = personas.aarav;
+        let appliedJobsList = [];
+        let activeModalJob = null;
+
+        // Sample Jobs Data with HR contacts, Rupee salaries, and rich details
+        let allJobs = [
+            {
+                id: 101,
+                title: 'AI / ML Research Engineer',
+                company: 'Cognitive AI Labs',
+                logoText: 'CA',
+                location: 'Bengaluru (Hybrid)',
+                salary: '₹22,00,000 - ₹30,00,000 / yr',
+                type: 'Full-time',
+                required_skills: ['python', 'machine learning', 'pytorch', 'tensorflow', 'nlp'],
+                optional_skills: ['deep learning', 'sql', 'docker'],
+                hr_contact: 'hr.careers@cognitivelabs.ai',
+                description: 'Join our flagship AI laboratory working on natural language understanding and multimodal generative models.'
+            },
+            {
+                id: 102,
+                title: 'Senior Frontend Engineer (React)',
+                company: 'Nexus SaaS Tech',
+                logoText: 'NX',
+                location: 'Remote',
+                salary: '₹18,00,000 - ₹26,00,000 / yr',
+                type: 'Full-time',
+                required_skills: ['react', 'javascript', 'typescript', 'tailwind', 'next.js'],
+                optional_skills: ['ui/ux', 'figma', 'rest api'],
+                hr_contact: 'talent@nexussaas.io',
+                description: 'Architect beautiful, fast glassmorphic user interfaces for our global SaaS platform.'
+            },
+            {
+                id: 103,
+                title: 'Python Backend & DevOps Engineer',
+                company: 'CloudScale Technologies',
+                logoText: 'CS',
+                location: 'Hyderabad',
+                salary: '₹20,00,000 - ₹28,00,000 / yr',
+                type: 'Full-time',
+                required_skills: ['python', 'flask', 'django', 'docker', 'postgresql', 'aws'],
+                optional_skills: ['kubernetes', 'cicd', 'rest api'],
+                hr_contact: 'p.sharma.hr@cloudscale.com',
+                description: 'Scale microservices infrastructure using Python backend frameworks and containerized deployments.'
+            },
+            {
+                id: 104,
+                title: 'UI/UX Product Designer',
+                company: 'DesignWorks Studio',
+                logoText: 'DW',
+                location: 'Mumbai',
+                salary: '₹14,00,000 - ₹20,00,000 / yr',
+                type: 'Full-time',
+                required_skills: ['figma', 'ui/ux', 'user research', 'wireframing', 'prototyping'],
+                optional_skills: ['html', 'css', 'agile'],
+                hr_contact: 'careers@designworks.in',
+                description: 'Design intuitive interfaces and component design systems for high-growth tech startups.'
+            },
+            {
+                id: 201,
+                title: 'Data Science & ML Intern',
+                company: 'AnalyticsAI Inc',
+                logoText: 'AA',
+                location: 'Bengaluru (Remote)',
+                salary: '₹35,000 / month stipend',
+                type: 'Internship',
+                required_skills: ['python', 'data science', 'sql', 'scikit-learn'],
+                optional_skills: ['machine learning', 'pandas'],
+                hr_contact: 'internships@analyticsai.com',
+                description: 'Hands-on 6-month internship analyzing datasets and building predictive machine learning pipelines.'
+            },
+            {
+                id: 202,
+                title: 'Frontend Web Developer Intern',
+                company: 'Pulse Digital',
+                logoText: 'PD',
+                location: 'Pune',
+                salary: '₹30,000 / month stipend',
+                type: 'Internship',
+                required_skills: ['react', 'javascript', 'html', 'css', 'tailwind'],
+                optional_skills: ['typescript', 'figma'],
+                hr_contact: 'hr@pulsedigital.io',
+                description: 'Develop slick UI components alongside senior web developers using React and modern CSS.'
+            }
+        ];
+
+        // Recommendation Match Calculation Engine (Client Side Simulation mirroring recommendation.py)
+        function calculateMatchScore(candidate, job) {
+            const candSkills = new Set(candidate.skills.map(s => s.toLowerCase()));
+            const reqSkills = job.required_skills.map(s => s.toLowerCase());
+            const optSkills = (job.optional_skills || []).map(s => s.toLowerCase());
+
+            let matchedReq = reqSkills.filter(s => candSkills.has(s));
+            let matchedOpt = optSkills.filter(s => candSkills.has(s));
+
+            let reqRatio = reqSkills.length > 0 ? (matchedReq.length / reqSkills.length) : 1.0;
+            let optRatio = optSkills.length > 0 ? (matchedOpt.length / optSkills.length) : 0.5;
+
+            let skillScore = (reqRatio * 0.8 + optRatio * 0.2) * 100;
+
+            // Semantic Cosine Proxy
+            let candBio = (candidate.bio + " " + candidate.skills.join(" ")).toLowerCase();
+            let jobDesc = (job.title + " " + job.description + " " + reqSkills.join(" ")).toLowerCase();
+
+            let commonWords = 0;
+            let candWords = candBio.split(/\s+/);
+            candWords.forEach(w => {
+                if (w.length > 3 && jobDesc.includes(w)) commonWords++;
+            });
+            let semanticScore = Math.min(100, Math.max(30, (commonWords / Math.max(1, candWords.length)) * 300));
+
+            let finalScore = Math.round((skillScore * 0.65) + (semanticScore * 0.35));
+            finalScore = Math.max(25, Math.min(99, finalScore));
+
+            return {
+                matchPercentage: finalScore,
+                matchedSkills: Array.from(new Set([...matchedReq, ...matchedOpt])),
+                missingSkills: reqSkills.filter(s => !candSkills.has(s))
+            };
+        }
+
+        // Render Card HTML Component
+        function createJobCardHTML(job, matchInfo) {
+            const isApplied = appliedJobsList.some(a => a.jobId === job.id);
+            const score = matchInfo.matchPercentage;
+            let badgeColor = score >= 80 ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' :
+                             score >= 60 ? 'bg-royal-500/20 text-cyan-400 border-royal-500/40' :
+                             'bg-amber-500/20 text-amber-400 border-amber-500/40';
+
+            return `
+                <div class="glass-card job-card p-6 rounded-3xl border border-slate-800 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-royal-600/30 to-violet-600/30 border border-royal-500/30 flex items-center justify-center font-extrabold text-white text-base">
+                                    ${job.logoText}
+                                </div>
+                                <div>
+                                    <h3 class="text-base font-extrabold text-white leading-snug">${job.title}</h3>
+                                    <p class="text-xs text-slate-400 font-medium">${job.company} • ${job.location}</p>
+                                </div>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-black border ${badgeColor}">
+                                ${score}% Match
+                            </span>
+                        </div>
+
+                        <p class="text-xs text-slate-300 leading-relaxed line-clamp-2">${job.description}</p>
+
+                        <div class="flex flex-wrap gap-1.5 pt-1">
+                            ${job.required_skills.map(skill => {
+                                const isMatched = matchInfo.matchedSkills.includes(skill.toLowerCase());
+                                const skillBg = isMatched ? 'bg-royal-600/30 text-cyan-300 border-royal-500/40' : 'bg-slate-800/80 text-slate-400 border-slate-700/60';
+                                return `<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${skillBg}">${skill}</span>`;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800/80 space-y-3">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-extrabold text-emerald-400">${job.salary}</span>
+                            <span class="text-slate-400 font-mono text-[11px]" title="HR Contact"><i data-lucide="mail" class="w-3.5 h-3.5 inline text-slate-400"></i> ${job.hr_contact}</span>
+                        </div>
+
+                        <button onclick="openApplyModal(${job.id})" ${isApplied ? 'disabled' : ''} class="w-full py-3 rounded-xl ${isApplied ? 'bg-slate-800 text-slate-400 cursor-not-allowed' : 'bg-gradient-to-r from-royal-600 via-royal-500 to-violet-600 hover:from-royal-500 hover:to-violet-500 text-white shadow-lg shadow-royal-600/25'} font-bold text-xs transition flex items-center justify-center gap-2">
+                            ${isApplied ? '<i data-lucide="check" class="w-4 h-4"></i> Applied' : '<i data-lucide="send" class="w-4 h-4"></i> Apply Now'}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Navigation Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            const targetSec = document.getElementById('tab-' + tabId);
+            if (targetSec) targetSec.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-cyan-400', 'bg-royal-600/20', 'border-royal-500/30');
+                btn.classList.add('text-slate-300');
+            });
+            const activeBtn = document.getElementById('nav-' + tabId);
+            if (activeBtn) {
+                activeBtn.classList.add('text-cyan-400', 'bg-royal-600/20', 'border-royal-500/30');
+                activeBtn.classList.remove('text-slate-300');
+            }
+
+            if (tabId === 'home') renderHomeTab();
+            if (tabId === 'jobs') renderJobsTab();
+            if (tabId === 'internships') renderInternshipsTab();
+            if (tabId === 'recommendations') renderRecommendationsTab();
+            if (tabId === 'applications') renderApplicationsTab();
+            if (tabId === 'profile') renderProfileTab();
+
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Render Functions
+        function renderHomeTab() {
+            const aiContainer = document.getElementById('aiRecommendedContainer');
+            const featuredContainer = document.getElementById('homeFeaturedContainer');
+
+            const scoredJobs = allJobs.map(job => ({
+                job,
+                match: calculateMatchScore(currentPersona, job)
+            })).sort((a, b) => b.match.matchPercentage - a.match.matchPercentage);
+
+            aiContainer.innerHTML = scoredJobs.slice(0, 3).map(item => createJobCardHTML(item.job, item.match)).join('');
+            featuredContainer.innerHTML = scoredJobs.slice(3).map(item => createJobCardHTML(item.job, item.match)).join('');
+
+            document.getElementById('recommendationPersonaAvatar').innerText = currentPersona.avatarText;
+            document.getElementById('recommendationPersonaName').innerText = currentPersona.name;
+            lucide.createIcons();
+        }
+
+        function renderJobsTab() {
+            const container = document.getElementById('jobsTabContainer');
+            const query = (document.getElementById('jobSearchInput')?.value || '').toLowerCase();
+            const locationFilter = document.getElementById('jobLocationSelect')?.value || '';
+            const minMatch = parseInt(document.getElementById('jobMinMatchSelect')?.value || '0');
+
+            const fullTimeJobs = allJobs.filter(j => j.type === 'Full-time');
+
+            const filtered = fullTimeJobs.map(job => ({
+                job,
+                match: calculateMatchScore(currentPersona, job)
+            })).filter(item => {
+                if (minMatch > 0 && item.match.matchPercentage < minMatch) return false;
+                if (locationFilter && !item.job.location.includes(locationFilter)) return false;
+                if (query) {
+                    const text = (item.job.title + " " + item.job.company + " " + item.job.required_skills.join(" ")).toLowerCase();
+                    if (!text.includes(query)) return false;
+                }
+                return true;
+            }).sort((a, b) => b.match.matchPercentage - a.match.matchPercentage);
+
+            container.innerHTML = filtered.length > 0 ? filtered.map(item => createJobCardHTML(item.job, item.match)).join('') :
+                '<div class="col-span-3 text-center py-12 text-slate-400">No jobs match your selected filters.</div>';
+            lucide.createIcons();
+        }
+
+        function renderInternshipsTab() {
+            const container = document.getElementById('internshipsTabContainer');
+            const internships = allJobs.filter(j => j.type === 'Internship').map(job => ({
+                job,
+                match: calculateMatchScore(currentPersona, job)
+            })).sort((a, b) => b.match.matchPercentage - a.match.matchPercentage);
+
+            container.innerHTML = internships.map(item => createJobCardHTML(item.job, item.match)).join('');
+            lucide.createIcons();
+        }
+
+        function renderRecommendationsTab() {
+            const container = document.getElementById('dedicatedRecContainer');
+            document.getElementById('recTabPersonaName').innerText = currentPersona.name;
+
+            const scoredJobs = allJobs.map(job => ({
+                job,
+                match: calculateMatchScore(currentPersona, job)
+            })).sort((a, b) => b.match.matchPercentage - a.match.matchPercentage);
+
+            container.innerHTML = scoredJobs.map(item => createJobCardHTML(item.job, item.match)).join('');
+            lucide.createIcons();
+        }
+
+        function renderApplicationsTab() {
+            const container = document.getElementById('applicationsListContainer');
+            const total = appliedJobsList.length;
+
+            let applied = 0, review = 0, accepted = 0;
+            appliedJobsList.forEach(app => {
+                const s = app.status || 'Applied';
+                if (s === 'Accepted' || s === 'Shortlisted') accepted++;
+                else if (s === 'Under Review' || s === 'Interviewing') review++;
+                else applied++;
+            });
+
+            document.getElementById('donutTotalCount').innerText = total;
+            document.getElementById('countApplied').innerText = applied;
+            document.getElementById('countReview').innerText = review;
+            document.getElementById('countAccepted').innerText = accepted;
+
+            // SVG Donut calculation (circumference for r=38 is ~238.7)
+            const circ = 238.7;
+            const appliedOffset = total > 0 ? circ * (1 - applied / total) : circ;
+            const reviewOffset = total > 0 ? circ * (1 - review / total) : circ;
+            const acceptedOffset = total > 0 ? circ * (1 - accepted / total) : circ;
+
+            document.getElementById('donutSegmentApplied').style.strokeDashoffset = appliedOffset;
+            document.getElementById('donutSegmentReview').style.strokeDashoffset = reviewOffset;
+            document.getElementById('donutSegmentAccepted').style.strokeDashoffset = acceptedOffset;
+
+            if (total === 0) {
+                container.innerHTML = `
+                    <div class="glass-card p-12 text-center rounded-3xl space-y-3">
+                        <i data-lucide="inbox" class="w-12 h-12 text-slate-500 mx-auto"></i>
+                        <p class="text-base font-bold text-white">No Applications Submitted Yet</p>
+                        <p class="text-xs text-slate-400">Explore opportunities and click 'Apply Now' to submit applications.</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = appliedJobsList.map((app, idx) => {
+                    const status = app.status || 'Under Review';
+                    const isAccepted = status === 'Accepted' || status === 'Shortlisted';
+                    const isReview = status === 'Under Review' || status === 'Interviewing';
+                    const badgeClass = isAccepted
+                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+                        : isReview
+                        ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
+                        : 'bg-blue-500/20 text-blue-400 border-blue-500/40';
+
+                    return `
+                        <div class="glass-card p-6 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <h4 class="text-base font-extrabold text-white">${app.jobTitle}</h4>
+                                <p class="text-xs text-slate-400">${app.company} • Applied as ${app.candidateName}</p>
+                                <p class="text-[11px] text-cyan-400 font-mono">HR Contact: ${app.hrContact}</p>
+                                <div class="flex items-center gap-2 pt-2">
+                                    <span class="text-[10px] text-slate-500">Update Status:</span>
+                                    <button onclick="updatePortalAppStatus(${idx}, 'Applied')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Applied</button>
+                                    <button onclick="updatePortalAppStatus(${idx}, 'Under Review')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">In Review</button>
+                                    <button onclick="updatePortalAppStatus(${idx}, 'Accepted')" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300">Accepted</button>
+                                </div>
+                            </div>
+                            <div class="text-right space-y-1 shrink-0">
+                                <span class="px-3 py-1 ${badgeClass} border rounded-full font-bold text-xs inline-block">
+                                    ${app.matchScore}% Match
+                                </span>
+                                <p class="text-[11px] font-semibold text-slate-300">Status: ${status}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function updatePortalAppStatus(idx, newStatus) {
+            if (appliedJobsList[idx]) {
+                appliedJobsList[idx].status = newStatus;
+                renderApplicationsTab();
+                showToast(`Application status updated to ${newStatus}`, 'success');
+            }
+        }
+
+        function renderProfileTab() {
+            const p = currentPersona;
+            document.getElementById('profileAvatarText').innerText = p.avatarText;
+            document.getElementById('profileTabName').innerText = p.name;
+            document.getElementById('profileTabTitle').innerText = p.headline || 'Full Stack & AI Engineer';
+            document.getElementById('profileTabEmail').innerText = p.email;
+            document.getElementById('profileTabPhone').innerText = p.phone || '+91 98765 43210';
+            document.getElementById('profileTabLocation').innerText = p.location || 'Bengaluru, India';
+
+            document.getElementById('viewCollege').innerText = p.college || 'Indian Tech Institute / University';
+            document.getElementById('viewDegree').innerText = p.degree || 'B.Tech in Computer Science & Engineering';
+            document.getElementById('viewSemester').innerText = p.semester || 'Semester 6';
+            document.getElementById('viewGraduation').innerText = p.graduation || '2027';
+
+            document.getElementById('viewSalary').innerText = p.expectedSalary || '₹16,00,000 - ₹22,00,000 / yr';
+            document.getElementById('viewStipend').innerText = p.expectedStipend || '₹45,000 - ₹60,000 / mo';
+            document.getElementById('viewLocations').innerText = p.preferredLocations || 'Bengaluru / Gurgaon / Remote';
+
+            document.getElementById('profileTabSkills').innerHTML = p.skills.map(s =>
+                `<span class="px-2.5 py-1 rounded-lg bg-royal-600/30 text-cyan-300 text-xs font-semibold border border-royal-500/40">${s}</span>`
+            ).join('');
+
+            // Calculate Profile Strength
+            let score = 20;
+            if (p.name) score += 15;
+            if (p.email) score += 15;
+            if (p.phone) score += 10;
+            if (p.skills && p.skills.length >= 3) score += 20;
+            if (p.college) score += 10;
+            if (p.expectedSalary) score += 10;
+            score = Math.min(100, score);
+
+            document.getElementById('profileCompletionText').innerText = score + '%';
+            document.getElementById('profileCompletionBar').style.width = score + '%';
+        }
+
+        function toggleEditProfile() {
+            const viewDiv = document.getElementById('profileViewContainer');
+            const editForm = document.getElementById('profileEditForm');
+            const btn = document.getElementById('btnEditProfile');
+            const isEditing = !editForm.classList.contains('hidden');
+
+            if (isEditing) {
+                editForm.classList.add('hidden');
+                viewDiv.classList.remove('hidden');
+                btn.innerText = 'Edit Profile';
+            } else {
+                const p = currentPersona;
+                document.getElementById('editName').value = p.name;
+                document.getElementById('editEmail').value = p.email;
+                document.getElementById('editPhone').value = p.phone || '+91 98765 43210';
+                document.getElementById('editLocation').value = p.location || 'Bengaluru, India';
+                document.getElementById('editCollege').value = p.college || 'Indian Tech Institute / University';
+                document.getElementById('editDegree').value = p.degree || 'B.Tech Computer Science & Engineering';
+                document.getElementById('editSalary').value = p.expectedSalary || '₹16,00,000 - ₹22,00,000 / yr';
+                document.getElementById('editStipend').value = p.expectedStipend || '₹45,000 - ₹60,000 / mo';
+                document.getElementById('editSkills').value = p.skills.join(', ');
+
+                viewDiv.classList.add('hidden');
+                editForm.classList.remove('hidden');
+                btn.innerText = 'Viewing Mode';
+            }
+        }
+
+        function saveProfileChanges(e) {
+            e.preventDefault();
+            const p = currentPersona;
+            p.name = document.getElementById('editName').value.trim() || p.name;
+            p.email = document.getElementById('editEmail').value.trim() || p.email;
+            p.phone = document.getElementById('editPhone').value.trim();
+            p.location = document.getElementById('editLocation').value.trim();
+            p.college = document.getElementById('editCollege').value.trim();
+            p.degree = document.getElementById('editDegree').value.trim();
+            p.expectedSalary = document.getElementById('editSalary').value.trim();
+            p.expectedStipend = document.getElementById('editStipend').value.trim();
+
+            const skillsText = document.getElementById('editSkills').value.trim();
+            if (skillsText) {
+                p.skills = skillsText.split(',').map(s => s.trim()).filter(Boolean);
+            }
+
+            p.avatarText = p.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+
+            toggleEditProfile();
+            renderProfileTab();
+            renderHomeTab();
+            renderJobsTab();
+            showToast('Profile successfully updated & AI matching vector refreshed!', 'success');
+        }
+
+        function handleProfilePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('Image file size must be less than 2MB', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function() {
+                document.getElementById('profileTabAvatar').innerHTML = `<img src="${reader.result}" class="w-full h-full object-cover">`;
+                showToast('Profile photo updated!', 'success');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Persona Switcher Logic
+        function togglePersonaDropdown() {
+            document.getElementById('personaMenu').classList.toggle('hidden');
+        }
+
+        function selectPersona(key) {
+            currentPersona = personas[key];
+            document.getElementById('currentPersonaLabel').innerText = `Persona: ${currentPersona.name}`;
+            document.getElementById('userAvatarText').innerText = currentPersona.avatarText;
+            document.getElementById('profileNameDisplay').innerText = currentPersona.name;
+            document.getElementById('profileEmailDisplay').innerText = currentPersona.email;
+            document.getElementById('personaMenu').classList.add('hidden');
+
+            showToast(`Persona switched to ${currentPersona.name}. Re-calculating matches!`, 'info');
+            renderHomeTab();
+            renderJobsTab();
+        }
+
+        function toggleProfileMenu() {
+            document.getElementById('userProfileMenu').classList.toggle('hidden');
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobileDrawer').classList.toggle('hidden');
+        }
+
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            showToast('Theme toggled.', 'info');
+        }
+
+        // Resume Skill Extractor
+        function extractSkillsFromResumeText() {
+            const text = document.getElementById('resumeTextarea').value;
+            if (!text.trim()) {
+                showToast('Please paste some text first.', 'error');
+                return;
+            }
+
+            const known = ['python', 'javascript', 'typescript', 'react', 'node', 'flask', 'docker', 'sql', 'machine learning', 'data science', 'html', 'css', 'figma', 'aws'];
+            const found = [];
+            known.forEach(k => {
+                if (text.toLowerCase().includes(k)) found.push(k);
+            });
+
+            if (found.length > 0) {
+                currentPersona.skills = Array.from(new Set([...currentPersona.skills, ...found]));
+                document.getElementById('extractedSkillsContainer').innerHTML = currentPersona.skills.map(s =>
+                    `<span class="px-3 py-1.5 rounded-xl bg-royal-600/30 text-cyan-300 text-xs font-bold border border-royal-500/40">${s}</span>`
+                ).join('');
+                showToast(`Extracted ${found.length} skills! Recommendation vector updated.`, 'success');
+                renderHomeTab();
+            } else {
+                showToast('No new tech skills identified in text.', 'info');
+            }
+        }
+
+        // Application Modal Flow
+        function openApplyModal(jobId) {
+            const job = allJobs.find(j => j.id === jobId);
+            if (!job) return;
+            activeModalJob = job;
+            const match = calculateMatchScore(currentPersona, job);
+
+            document.getElementById('modalJobTitle').innerText = job.title;
+            document.getElementById('modalCompanyInfo').innerText = `${job.company} • ${job.location}`;
+            document.getElementById('modalMatchScore').innerText = `${match.matchPercentage}% Match`;
+            document.getElementById('modalHrEmail').innerText = job.hr_contact;
+
+            document.getElementById('applyModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeApplyModal() {
+            document.getElementById('applyModal').classList.add('hidden');
+        }
+
+        function confirmApplication() {
+            if (!activeModalJob) return;
+            const match = calculateMatchScore(currentPersona, activeModalJob);
+            appliedJobsList.push({
+                jobId: activeModalJob.id,
+                jobTitle: activeModalJob.title,
+                company: activeModalJob.company,
+                candidateName: currentPersona.name,
+                hrContact: activeModalJob.hr_contact,
+                matchScore: match.matchPercentage
+            });
+
+            closeApplyModal();
+            showToast(`Application submitted successfully for ${activeModalJob.title}!`, 'success');
+            renderHomeTab();
+            renderJobsTab();
+        }
+
+        // Recruiter Post Job Flow
+        function postNewJob(e) {
+            e.preventDefault();
+            const title = document.getElementById('recJobTitle').value;
+            const company = document.getElementById('recCompany').value;
+            const location = document.getElementById('recLocation').value;
+            const salary = document.getElementById('recSalary').value;
+            const type = document.getElementById('recType').value;
+            const skillsStr = document.getElementById('recSkills').value;
+            const hrEmail = document.getElementById('recHrEmail').value;
+
+            const skills = skillsStr.split(',').map(s => s.trim()).filter(Boolean);
+
+            const newJob = {
+                id: Date.now(),
+                title,
+                company,
+                logoText: company.substring(0, 2).toUpperCase(),
+                location,
+                salary,
+                type,
+                required_skills: skills,
+                optional_skills: [],
+                hr_contact: hrEmail,
+                description: `Newly posted opportunity at ${company}. Required skills: ${skills.join(', ')}.`
+            };
+
+            allJobs.unshift(newJob);
+            showToast(`New ${type} opening posted! AI recommendations activated.`, 'success');
+            switchTab('jobs');
+        }
+
+        // Toast Notification Helper
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-royal-600';
+
+            toast.className = `${bg} text-white px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-bold pointer-events-auto transition transform translate-y-0`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'success' ? 'check-circle2' : 'info'}" class="w-4 h-4"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3500);
+        }
+
+        // Initializer
+        document.addEventListener('DOMContentLoaded', () => {
+            switchTab('home');
+        });
+    </script>
+</body>
+</html>
