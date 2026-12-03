@@ -61,15 +61,15 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
   };
 
   return (
-    <section className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-4">
+    <section className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-4">
       {/* SECTION HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E2E8F0] dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E7E9F4] dark:border-slate-800">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-8 h-8 rounded-xl bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E2E8F0] dark:border-blue-800 flex items-center justify-center text-[#4F46E5] dark:text-blue-400 shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E7E9F4] dark:border-blue-800 flex items-center justify-center text-[#5145E5] dark:text-blue-400 shrink-0">
               <Calendar className="w-4 h-4" />
             </div>
-            <h2 className="text-base sm:text-lg font-bold text-[#1E293B] dark:text-white flex items-center gap-2 flex-wrap">
+            <h2 className="text-base sm:text-lg font-bold text-[#172033] dark:text-white flex items-center gap-2 flex-wrap">
               <span>Upcoming Interviews & Scheduling</span>
               {pendingCount > 0 && (
                 <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border border-amber-200 dark:border-amber-800 flex items-center gap-1 animate-pulse">
@@ -78,8 +78,8 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                 </span>
               )}
               {nextScheduled && (
-                <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E2E8F0] dark:border-blue-800 text-[11px] font-medium text-[#4F46E5] dark:text-blue-300">
-                  <span className="font-bold text-[#1E293B] dark:text-slate-200">Next: {nextScheduled.company}</span>
+                <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E7E9F4] dark:border-blue-800 text-[11px] font-medium text-[#5145E5] dark:text-blue-300">
+                  <span className="font-bold text-[#172033] dark:text-slate-200">Next: {nextScheduled.company}</span>
                   <InterviewCountdownTimer interview={nextScheduled} variant="compact" />
                 </div>
               )}
@@ -93,7 +93,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
         <div className="flex items-center gap-2.5 pl-10 sm:pl-0">
           <button
             onClick={() => onOpenScheduler()}
-            className="text-xs font-semibold text-[#4F46E5] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs font-semibold text-[#5145E5] dark:text-blue-400 hover:underline flex items-center gap-1 cursor-pointer"
           >
             <span>Full Scheduler ({interviews.length})</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -101,7 +101,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
 
           <button
             onClick={onOpenNewScheduleModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-blue-700 shadow-xs transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-blue-700 shadow-xs transition-colors cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             <span>Book Mock / Round</span>
@@ -111,9 +111,9 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
 
       {/* INTERVIEWS LIST */}
       {interviews.length === 0 ? (
-        <div className="p-8 text-center bg-[#F8FAFC] dark:bg-slate-950/40 rounded-xl border border-dashed border-[#E2E8F0] dark:border-slate-800 space-y-2">
+        <div className="p-8 text-center bg-[#F7F8FF] dark:bg-slate-950/40 rounded-xl border border-dashed border-[#E7E9F4] dark:border-slate-800 space-y-2">
           <Calendar className="w-8 h-8 text-[#64748B] mx-auto" />
-          <p className="text-sm font-semibold text-[#1E293B] dark:text-slate-300">
+          <p className="text-sm font-semibold text-[#172033] dark:text-slate-300">
             No interviews scheduled at this time
           </p>
           <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -121,7 +121,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
           </p>
           <button
             onClick={onOpenNewScheduleModal}
-            className="mt-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-blue-700 cursor-pointer shadow-xs"
+            className="mt-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-blue-700 cursor-pointer shadow-xs"
           >
             Schedule AI Mock Interview
           </button>
@@ -140,7 +140,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                 className={`p-4 sm:p-5 rounded-2xl border transition-all ${
                   isPending
                     ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-300/80 dark:border-amber-800/80 shadow-xs'
-                    : 'bg-white dark:bg-slate-950/60 border-[#E2E8F0] dark:border-slate-800 hover:border-[#4F46E5] dark:hover:border-blue-700 shadow-xs'
+                    : 'bg-white dark:bg-slate-950/60 border-[#E7E9F4] dark:border-slate-800 hover:border-[#5145E5] dark:hover:border-blue-700 shadow-xs'
                 }`}
               >
                 {/* Upper row: Company, role, round & status */}
@@ -148,14 +148,14 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                   <div className="flex items-start gap-3 min-w-0 flex-1">
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-xs"
-                      style={{ backgroundColor: interview.companyColor || '#4F46E5' }}
+                      style={{ backgroundColor: interview.companyColor || '#5145E5' }}
                     >
                       {interview.companyLogoText}
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-sm font-bold text-[#1E293B] dark:text-white">
+                        <span className="text-sm font-bold text-[#172033] dark:text-white">
                           {interview.company}
                         </span>
                         <span className="text-[#64748B]">•</span>
@@ -164,13 +164,13 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                         </span>
                       </div>
 
-                      <h3 className="text-sm font-extrabold text-[#4F46E5] dark:text-blue-300 mt-0.5">
+                      <h3 className="text-sm font-extrabold text-[#5145E5] dark:text-blue-300 mt-0.5">
                         {interview.roundName}
                       </h3>
 
                       <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-2 mt-1">
-                        <span className="flex items-center gap-1 font-medium text-[#1E293B] dark:text-slate-300">
-                          <User className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                        <span className="flex items-center gap-1 font-medium text-[#172033] dark:text-slate-300">
+                          <User className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                           {interview.interviewer.name} ({interview.interviewer.role})
                         </span>
                         <span>•</span>
@@ -208,7 +208,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                       </div>
                       <button
                         onClick={() => onOpenScheduler(interview.id)}
-                        className="text-[11px] font-bold text-[#4F46E5] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+                        className="text-[11px] font-bold text-[#5145E5] dark:text-blue-400 hover:underline flex items-center gap-0.5 cursor-pointer"
                       >
                         <span>View All Slots / Calendar</span>
                         <ChevronRight className="w-3 h-3" />
@@ -227,8 +227,8 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                             onClick={() => handleSelectSlot(interview.id, slot.id)}
                             className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                               isSelected
-                                ? 'bg-[#4F46E5] text-white border-[#4F46E5] shadow-xs ring-2 ring-blue-400/30 font-semibold'
-                                : 'bg-white dark:bg-slate-900 border-[#E2E8F0] dark:border-slate-800 text-[#1E293B] dark:text-slate-200 hover:border-[#4F46E5] dark:hover:border-slate-700'
+                                ? 'bg-[#5145E5] text-white border-[#5145E5] shadow-xs ring-2 ring-blue-400/30 font-semibold'
+                                : 'bg-white dark:bg-slate-900 border-[#E7E9F4] dark:border-slate-800 text-[#172033] dark:text-slate-200 hover:border-[#5145E5] dark:hover:border-slate-700'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
@@ -250,7 +250,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                       <div className="text-xs text-[#64748B] dark:text-slate-400">
                         {selectedSlotObj && (
                           <span>
-                            Selected: <strong className="text-[#1E293B] dark:text-white">{selectedSlotObj.dateLabel}</strong> at <strong className="text-[#1E293B] dark:text-white">{selectedSlotObj.time}</strong>
+                            Selected: <strong className="text-[#172033] dark:text-white">{selectedSlotObj.dateLabel}</strong> at <strong className="text-[#172033] dark:text-white">{selectedSlotObj.time}</strong>
                           </span>
                         )}
                       </div>
@@ -259,9 +259,9 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                         <button
                           type="button"
                           onClick={() => onOpenScheduler(interview.id)}
-                          className="px-3 py-1.5 text-xs font-semibold rounded-xl text-[#4F46E5] dark:text-blue-300 bg-indigo-50/70 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-[#E2E8F0] dark:border-blue-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                          className="px-3 py-1.5 text-xs font-semibold rounded-xl text-[#5145E5] dark:text-blue-300 bg-indigo-50/70 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-[#E7E9F4] dark:border-blue-800 transition-colors cursor-pointer flex items-center gap-1.5"
                         >
-                          <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                           <span>Prep Tips & Details</span>
                         </button>
 
@@ -269,7 +269,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                           type="button"
                           disabled={!currentSelectedSlotId}
                           onClick={() => handleConfirm(interview)}
-                          className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-blue-700 shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
+                          className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-blue-700 shadow-xs transition-all cursor-pointer flex items-center gap-1.5"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Confirm Selected Slot</span>
@@ -279,7 +279,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                   </div>
                 ) : (
                   /* MIDDLE ROW: CONFIRMED TIME, COUNTDOWN & ACTIONS */
-                  <div className="mt-3.5 pt-3.5 border-t border-[#E2E8F0] dark:border-slate-800/80 space-y-3">
+                  <div className="mt-3.5 pt-3.5 border-t border-[#E7E9F4] dark:border-slate-800/80 space-y-3">
                     {/* Urgency Countdown Timer */}
                     <InterviewCountdownTimer
                       interview={interview}
@@ -289,12 +289,12 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
 
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-0.5">
                       <div className="flex items-center gap-3 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-[#1E293B] dark:text-white">
+                        <div className="flex items-center gap-1.5 font-bold text-[#172033] dark:text-white">
                           <Calendar className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           <span>{interview.selectedDate}</span>
                         </div>
-                      <span className="text-[#E2E8F0] dark:text-slate-700">•</span>
-                      <div className="flex items-center gap-1.5 font-semibold text-[#4F46E5] dark:text-blue-400">
+                      <span className="text-[#E7E9F4] dark:text-slate-700">•</span>
+                      <div className="flex items-center gap-1.5 font-semibold text-[#5145E5] dark:text-blue-400">
                         <Clock className="w-4 h-4" />
                         <span>{interview.selectedTime}</span>
                       </div>
@@ -303,9 +303,9 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         onClick={() => onOpenScheduler(interview.id)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#4F46E5] dark:text-blue-300 bg-indigo-50/70 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-[#E2E8F0] dark:border-blue-800 transition-colors cursor-pointer flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold text-[#5145E5] dark:text-blue-300 bg-indigo-50/70 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 border border-[#E7E9F4] dark:border-blue-800 transition-colors cursor-pointer flex items-center gap-1.5"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                         <span>Prep Tips / Reschedule</span>
                       </button>
 
@@ -313,7 +313,7 @@ export const UpcomingInterviewsSection: React.FC<UpcomingInterviewsSectionProps>
                         href={generateGoogleCalendarUrl(interview)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-1.5 rounded-xl text-[#64748B] dark:text-slate-400 hover:text-[#4F46E5] dark:hover:text-blue-400 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 transition-colors cursor-pointer"
+                        className="p-1.5 rounded-xl text-[#64748B] dark:text-slate-400 hover:text-[#5145E5] dark:hover:text-blue-400 hover:bg-[#F7F8FF] dark:hover:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 transition-colors cursor-pointer"
                         title="Add to Google Calendar"
                       >
                         <CalendarPlus className="w-4 h-4" />

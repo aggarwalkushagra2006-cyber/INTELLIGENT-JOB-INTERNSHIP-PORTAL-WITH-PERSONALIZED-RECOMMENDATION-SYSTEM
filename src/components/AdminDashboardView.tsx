@@ -71,7 +71,7 @@ export const AdminDashboardView: React.FC = () => {
     headquarters: 'Bengaluru, Karnataka',
     hrName: '',
     hrEmail: '',
-    brandColor: '#4F46E5',
+    brandColor: '#5145E5',
   });
 
   const loadAll = useCallback(async () => {
@@ -157,7 +157,7 @@ export const AdminDashboardView: React.FC = () => {
       headquarters: 'Bengaluru, Karnataka',
       hrName: '',
       hrEmail: '',
-      brandColor: '#4F46E5',
+      brandColor: '#5145E5',
     });
     notify('Company added.');
   };
@@ -188,11 +188,11 @@ export const AdminDashboardView: React.FC = () => {
       {/* Header */}
       <div className="saas-card rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#4F46E5] text-white flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[#5145E5] text-white flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold text-[#1E293B] dark:text-white">
+            <h1 className="text-2xl font-extrabold text-[#172033] dark:text-white">
               Portal Administration Console
             </h1>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
@@ -204,7 +204,7 @@ export const AdminDashboardView: React.FC = () => {
         <button
           onClick={loadAll}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white cursor-pointer self-start lg:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white cursor-pointer self-start lg:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Data</span>
@@ -235,8 +235,8 @@ export const AdminDashboardView: React.FC = () => {
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer ${
               activeTab === tab.id
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-white dark:bg-slate-900 text-[#64748B] border border-[#E2E8F0] dark:border-slate-800 hover:text-[#1E293B]'
+                ? 'bg-[#5145E5] text-white'
+                : 'bg-white dark:bg-slate-900 text-[#64748B] border border-[#E7E9F4] dark:border-slate-800 hover:text-[#172033]'
             }`}
           >
             {tab.label}
@@ -260,9 +260,9 @@ export const AdminDashboardView: React.FC = () => {
                 <div key={k.label} className="saas-card rounded-2xl p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs text-[#64748B]">
                     <span>{k.label}</span>
-                    <Icon className="w-4 h-4 text-[#4F46E5]" />
+                    <Icon className="w-4 h-4 text-[#5145E5]" />
                   </div>
-                  <div className="text-2xl font-extrabold text-[#1E293B] dark:text-white tabular-nums">{k.val}</div>
+                  <div className="text-2xl font-extrabold text-[#172033] dark:text-white tabular-nums">{k.val}</div>
                 </div>
               );
             })}
@@ -270,31 +270,31 @@ export const AdminDashboardView: React.FC = () => {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="saas-card rounded-2xl p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#1E293B] dark:text-white">Applications by Status</h2>
+              <h2 className="text-base font-bold text-[#172033] dark:text-white">Applications by Status</h2>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metrics.applicationsByStatus}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7E9F4" vertical={false} />
                     <XAxis dataKey="status" tick={{ fontSize: 11, fill: '#64748B' }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                     <Tooltip />
-                    <Bar dataKey="count" fill="#4F46E5" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="count" fill="#5145E5" radius={[8, 8, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
             <div className="saas-card rounded-2xl p-6 space-y-4">
-              <h2 className="text-base font-bold text-[#1E293B] dark:text-white">Opportunities by Category</h2>
+              <h2 className="text-base font-bold text-[#172033] dark:text-white">Opportunities by Category</h2>
               <div className="h-60">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metrics.opportunitiesByCategory}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E7E9F4" vertical={false} />
                     <XAxis dataKey="category" tick={{ fontSize: 10, fill: '#64748B' }} />
                     <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                     <Tooltip />
-                    <Bar dataKey="jobs" name="Jobs" fill="#4F46E5" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="internships" name="Internships" fill="#0EA5A4" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="jobs" name="Jobs" fill="#5145E5" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="internships" name="Internships" fill="#06B6D4" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -309,7 +309,7 @@ export const AdminDashboardView: React.FC = () => {
           <div className="flex justify-end">
             <button
               onClick={() => setShowNewOpp(!showNewOpp)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Job / Internship</span>
@@ -321,7 +321,7 @@ export const AdminDashboardView: React.FC = () => {
               <select
                 value={oppForm.type}
                 onChange={(e) => setOppForm({ ...oppForm, type: e.target.value as 'job' | 'internship' })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               >
                 <option value="job">Full-Time Job</option>
                 <option value="internship">Internship</option>
@@ -332,12 +332,12 @@ export const AdminDashboardView: React.FC = () => {
                 placeholder="Role Title"
                 value={oppForm.title}
                 onChange={(e) => setOppForm({ ...oppForm, title: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <select
                 value={oppForm.companyId}
                 onChange={(e) => setOppForm({ ...oppForm, companyId: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -348,12 +348,12 @@ export const AdminDashboardView: React.FC = () => {
                 placeholder="Location"
                 value={oppForm.location}
                 onChange={(e) => setOppForm({ ...oppForm, location: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <select
                 value={oppForm.workMode}
                 onChange={(e) => setOppForm({ ...oppForm, workMode: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               >
                 <option value="Remote">Remote</option>
                 <option value="Hybrid">Hybrid</option>
@@ -364,21 +364,21 @@ export const AdminDashboardView: React.FC = () => {
                 placeholder="Salary / Stipend Display"
                 value={oppForm.compensationDisplay}
                 onChange={(e) => setOppForm({ ...oppForm, compensationDisplay: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
                 placeholder="Required skills (comma separated)"
                 value={oppForm.skillsCsv}
                 onChange={(e) => setOppForm({ ...oppForm, skillsCsv: e.target.value })}
-                className="md:col-span-2 px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="md:col-span-2 px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
                 placeholder="Category"
                 value={oppForm.category}
                 onChange={(e) => setOppForm({ ...oppForm, category: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <textarea
                 rows={2}
@@ -386,13 +386,13 @@ export const AdminDashboardView: React.FC = () => {
                 placeholder="Role description..."
                 value={oppForm.description}
                 onChange={(e) => setOppForm({ ...oppForm, description: e.target.value })}
-                className="md:col-span-3 p-3 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="md:col-span-3 p-3 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <div className="md:col-span-3 flex justify-end gap-2">
                 <button type="button" onClick={() => setShowNewOpp(false)} className="px-4 py-2 text-xs text-[#64748B]">
                   Cancel
                 </button>
-                <button type="submit" className="px-5 py-2 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer">
+                <button type="submit" className="px-5 py-2 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer">
                   Publish Listing
                 </button>
               </div>
@@ -400,20 +400,20 @@ export const AdminDashboardView: React.FC = () => {
           )}
 
           <div className="saas-card rounded-2xl overflow-hidden">
-            <div className="divide-y divide-[#E2E8F0] dark:divide-slate-800">
+            <div className="divide-y divide-[#E7E9F4] dark:divide-slate-800">
               {opportunities.map((opp) => (
                 <div key={opp.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-xs">
-                      <span className="font-bold text-[#4F46E5]">{opp.company}</span>
+                      <span className="font-bold text-[#5145E5]">{opp.company}</span>
                       <span>·</span>
-                      <span className="capitalize text-[#0EA5A4] font-semibold">{opp.type}</span>
+                      <span className="capitalize text-[#06B6D4] font-semibold">{opp.type}</span>
                       <span>·</span>
                       <span className={opp.status === 'active' ? 'text-emerald-600 font-bold' : 'text-rose-600 font-bold'}>
                         {opp.status || 'active'}
                       </span>
                     </div>
-                    <div className="text-sm font-bold text-[#1E293B] dark:text-white">{opp.title}</div>
+                    <div className="text-sm font-bold text-[#172033] dark:text-white">{opp.title}</div>
                     <div className="text-xs text-[#64748B]">
                       {opp.location} · {opp.compensation.amount} · {opp.applicantsCount} applicants
                     </div>
@@ -421,7 +421,7 @@ export const AdminDashboardView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleToggleOppStatus(opp)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 hover:border-[#4F46E5] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5] cursor-pointer"
                     >
                       {opp.status === 'active' ? 'Close Listing' : 'Reopen'}
                     </button>
@@ -446,7 +446,7 @@ export const AdminDashboardView: React.FC = () => {
           <div className="flex justify-end">
             <button
               onClick={() => setShowNewCompany(!showNewCompany)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer"
             >
               <Building2 className="w-4 h-4" />
               <span>Add Company</span>
@@ -461,37 +461,37 @@ export const AdminDashboardView: React.FC = () => {
                 placeholder="Company Name"
                 value={companyForm.name}
                 onChange={(e) => setCompanyForm({ ...companyForm, name: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
                 placeholder="Industry"
                 value={companyForm.industry}
                 onChange={(e) => setCompanyForm({ ...companyForm, industry: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
                 placeholder="Headquarters"
                 value={companyForm.headquarters}
                 onChange={(e) => setCompanyForm({ ...companyForm, headquarters: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
                 placeholder="HR Contact Name"
                 value={companyForm.hrName}
                 onChange={(e) => setCompanyForm({ ...companyForm, hrName: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="email"
                 placeholder="HR Contact Email"
                 value={companyForm.hrEmail}
                 onChange={(e) => setCompanyForm({ ...companyForm, hrEmail: e.target.value })}
-                className="px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
-              <button type="submit" className="px-4 py-2 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer">
+              <button type="submit" className="px-4 py-2 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer">
                 Save Company
               </button>
             </form>
@@ -508,12 +508,12 @@ export const AdminDashboardView: React.FC = () => {
                     {c.logoText}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-[#1E293B] dark:text-white">{c.name}</div>
+                    <div className="text-sm font-bold text-[#172033] dark:text-white">{c.name}</div>
                     <div className="text-xs text-[#64748B]">{c.industry} · {c.headquarters}</div>
                   </div>
                 </div>
                 <div className="text-xs text-[#64748B]">
-                  HR: {c.hrName} ({c.hrEmail}) · <strong className="text-[#4F46E5]">{c.openRolesCount || 0} active roles</strong>
+                  HR: {c.hrName} ({c.hrEmail}) · <strong className="text-[#5145E5]">{c.openRolesCount || 0} active roles</strong>
                 </div>
               </div>
             ))}
@@ -523,11 +523,11 @@ export const AdminDashboardView: React.FC = () => {
 
       {/* 4. Applications Pipeline Governance */}
       {activeTab === 'applications' && (
-        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800">
+        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E7E9F4] dark:divide-slate-800">
           {applications.map((app) => (
             <div key={app.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-bold text-[#1E293B] dark:text-white">
+                <div className="text-sm font-bold text-[#172033] dark:text-white">
                   {app.candidateName || 'Candidate'} — {app.opportunityTitle}
                 </div>
                 <div className="text-xs text-[#64748B]">
@@ -537,7 +537,7 @@ export const AdminDashboardView: React.FC = () => {
               <select
                 value={app.status}
                 onChange={(e) => handleUpdateAppStatus(app.id, e.target.value as ApplicationStatus)}
-                className="px-3 py-2 rounded-xl text-xs font-bold bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               >
                 <option value="Applied">Applied</option>
                 <option value="Under Review">Under Review</option>
@@ -553,11 +553,11 @@ export const AdminDashboardView: React.FC = () => {
 
       {/* 5. Users */}
       {activeTab === 'users' && (
-        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800">
+        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E7E9F4] dark:divide-slate-800">
           {users.map((u) => (
             <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-bold text-[#1E293B] dark:text-white">{u.name}</div>
+                <div className="text-sm font-bold text-[#172033] dark:text-white">{u.name}</div>
                 <div className="text-xs text-[#64748B]">
                   {u.email} · {u.skillsCount} skills · {u.profileCompletion}% profile · {u.applicationsCount} applications
                 </div>
@@ -579,7 +579,7 @@ export const AdminDashboardView: React.FC = () => {
 
       {/* 6. Reports */}
       {activeTab === 'reports' && (
-        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E2E8F0] dark:divide-slate-800">
+        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E7E9F4] dark:divide-slate-800">
           {reports.length === 0 ? (
             <div className="p-10 text-center text-xs text-[#64748B]">No opportunity reports submitted yet.</div>
           ) : (
@@ -587,7 +587,7 @@ export const AdminDashboardView: React.FC = () => {
               <div key={rep.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="text-xs font-bold text-rose-600 uppercase">{rep.reason} · {rep.status}</div>
-                  <div className="text-sm font-bold text-[#1E293B] dark:text-white">
+                  <div className="text-sm font-bold text-[#172033] dark:text-white">
                     {rep.opportunityTitle} ({rep.companyName})
                   </div>
                   <div className="text-xs text-[#64748B]">
@@ -598,7 +598,7 @@ export const AdminDashboardView: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleReportAction(rep.id, 'dismissed', false)}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E7E9F4] dark:border-slate-700 cursor-pointer"
                     >
                       Dismiss
                     </button>

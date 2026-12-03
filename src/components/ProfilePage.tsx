@@ -174,18 +174,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       <div className="saas-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="relative">
-            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-indigo-50 dark:bg-indigo-950/60 border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl overflow-hidden bg-indigo-50 dark:bg-indigo-950/60 border border-[#E7E9F4] dark:border-slate-700 flex items-center justify-center">
               {formData.avatarUrl ? (
                 <img src={formData.avatarUrl} alt={formData.name} className="w-full h-full object-cover" />
               ) : (
-                <span className="text-xl font-extrabold text-[#4F46E5]">
+                <span className="text-xl font-extrabold text-[#5145E5]">
                   {formData.name.slice(0, 2).toUpperCase()}
                 </span>
               )}
             </div>
             <label
               htmlFor={avatarInputId}
-              className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center shadow-sm cursor-pointer hover:bg-indigo-700"
+              className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-[#5145E5] text-white flex items-center justify-center shadow-sm cursor-pointer hover:bg-indigo-700"
               title="Upload photo"
             >
               <Camera className="w-3.5 h-3.5" />
@@ -194,7 +194,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
 
           <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#1E293B] dark:text-white">{formData.name}</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#172033] dark:text-white">{formData.name}</h1>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
               {formData.headline || 'Complete your profile for higher AI match accuracy'}
             </p>
@@ -205,7 +205,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <button
             type="button"
             onClick={onViewRecommendations}
-            className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#0EA5A4] bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-xl text-xs font-bold text-[#06B6D4] bg-teal-50 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 flex items-center gap-1.5 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>View AI Matches</span>
@@ -213,7 +213,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <button
             type="submit"
             disabled={saving}
-            className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-60 flex items-center gap-2 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>{saving ? 'Saving...' : 'Save Profile'}</span>
@@ -237,8 +237,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
       {/* Basic Details & Links */}
       <div className="saas-card rounded-2xl p-6 space-y-4">
-        <h2 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-          <User className="w-4 h-4 text-[#4F46E5]" />
+        <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+          <User className="w-4 h-4 text-[#5145E5]" />
           <span>Personal Details &amp; Career Preferences</span>
         </h2>
 
@@ -250,7 +250,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
           </div>
           <div>
@@ -261,7 +261,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="email"
                 disabled
                 value={formData.email}
-                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#64748B]"
+                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-slate-100 dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B]"
               />
             </div>
           </div>
@@ -273,7 +273,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="text"
                 value={formData.phone}
                 onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               />
             </div>
           </div>
@@ -283,7 +283,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               type="text"
               value={formData.headline}
               onChange={(e) => setFormData({ ...formData, headline: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
           </div>
           <div>
@@ -294,7 +294,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="text"
                 value={formData.location || ''}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               />
             </div>
           </div>
@@ -307,7 +307,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               step={0.5}
               value={formData.experienceYears}
               onChange={(e) => setFormData({ ...formData, experienceYears: Number(e.target.value) })}
-              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
           </div>
           <div>
@@ -315,7 +315,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             <select
               value={formData.preferredType}
               onChange={(e) => setFormData({ ...formData, preferredType: e.target.value as 'all' | 'job' | 'internship' })}
-              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             >
               <option value="all">Both Jobs &amp; Internships</option>
               <option value="job">Full-Time Jobs Only</option>
@@ -329,7 +329,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               value={formData.expectedSalary || ''}
               onChange={(e) => setFormData({ ...formData, expectedSalary: e.target.value })}
               placeholder="e.g. ₹14 LPA / ₹45k/mo"
-              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full px-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
           </div>
           <div>
@@ -340,7 +340,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="text"
                 value={formData.linkedinUrl || ''}
                 onChange={(e) => setFormData({ ...formData, linkedinUrl: e.target.value })}
-                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               />
             </div>
           </div>
@@ -352,7 +352,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 type="text"
                 value={formData.githubUrl || ''}
                 onChange={(e) => setFormData({ ...formData, githubUrl: e.target.value })}
-                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full pl-8 pr-3 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               />
             </div>
           </div>
@@ -362,7 +362,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               rows={2}
               value={formData.careerObjective || ''}
               onChange={(e) => setFormData({ ...formData, careerObjective: e.target.value })}
-              className="w-full p-3 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="w-full p-3 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
           </div>
         </div>
@@ -371,7 +371,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       {/* Skills, Preferred Roles, Locations, Interests */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="saas-card rounded-2xl p-6 space-y-4">
-          <h2 className="text-base font-bold text-[#1E293B] dark:text-white">Technical Skills</h2>
+          <h2 className="text-base font-bold text-[#172033] dark:text-white">Technical Skills</h2>
           <div className="flex gap-2">
             <input
               type="text"
@@ -379,12 +379,12 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               onChange={(e) => setNewSkill(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addSkill())}
               placeholder="Add skill (e.g. Docker, TypeScript)"
-              className="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+              className="flex-1 px-3 py-2 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
             />
             <button
               type="button"
               onClick={addSkill}
-              className="px-4 py-2 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer"
             >
               Add
             </button>
@@ -393,7 +393,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             {formData.skills.map((sk) => (
               <span
                 key={sk}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-slate-200"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-slate-200"
               >
                 {sk}
                 <button
@@ -409,7 +409,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
 
         <div className="saas-card rounded-2xl p-6 space-y-4">
-          <h2 className="text-base font-bold text-[#1E293B] dark:text-white">
+          <h2 className="text-base font-bold text-[#172033] dark:text-white">
             Preferred Roles, Locations &amp; Career Interests
           </h2>
 
@@ -421,19 +421,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 value={newRole}
                 onChange={(e) => setNewRole(e.target.value)}
                 placeholder="Preferred role (e.g. Frontend Developer)"
-                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <button
                 type="button"
                 onClick={() => addListTag('preferredRoles', newRole, () => setNewRole(''))}
-                className="px-3 py-1.5 rounded-xl bg-[#0EA5A4] text-white text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#06B6D4] text-white text-xs font-bold cursor-pointer"
               >
                 +Role
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(formData.preferredRoles || []).map((r) => (
-                <span key={r} className="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-[#4F46E5] dark:text-indigo-300 font-semibold flex items-center gap-1">
+                <span key={r} className="text-xs px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-[#5145E5] dark:text-indigo-300 font-semibold flex items-center gap-1">
                   {r}
                   <button type="button" onClick={() => setFormData((p) => ({ ...p, preferredRoles: (p.preferredRoles || []).filter((x) => x !== r) }))}>×</button>
                 </span>
@@ -449,19 +449,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 value={newLocation}
                 onChange={(e) => setNewLocation(e.target.value)}
                 placeholder="Preferred location (e.g. Remote, Bengaluru)"
-                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <button
                 type="button"
                 onClick={() => addListTag('preferredLocations', newLocation, () => setNewLocation(''))}
-                className="px-3 py-1.5 rounded-xl bg-[#0EA5A4] text-white text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#06B6D4] text-white text-xs font-bold cursor-pointer"
               >
                 +Location
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(formData.preferredLocations || []).map((loc) => (
-                <span key={loc} className="text-xs px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-[#0EA5A4] dark:text-teal-300 font-semibold flex items-center gap-1">
+                <span key={loc} className="text-xs px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-[#06B6D4] dark:text-teal-300 font-semibold flex items-center gap-1">
                   {loc}
                   <button type="button" onClick={() => setFormData((p) => ({ ...p, preferredLocations: (p.preferredLocations || []).filter((x) => x !== loc) }))}>×</button>
                 </span>
@@ -477,19 +477,19 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                 value={newInterest}
                 onChange={(e) => setNewInterest(e.target.value)}
                 placeholder="Career interest (e.g. Fintech, AI Systems)"
-                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700"
+                className="flex-1 px-3 py-1.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700"
               />
               <button
                 type="button"
                 onClick={() => addListTag('careerInterests', newInterest, () => setNewInterest(''))}
-                className="px-3 py-1.5 rounded-xl bg-[#4F46E5] text-white text-xs font-bold cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer"
               >
                 +Interest
               </button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {(formData.careerInterests || []).map((ci) => (
-                <span key={ci} className="text-xs px-2.5 py-1 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-slate-200 flex items-center gap-1">
+                <span key={ci} className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-slate-200 flex items-center gap-1">
                   {ci}
                   <button type="button" onClick={() => setFormData((p) => ({ ...p, careerInterests: (p.careerInterests || []).filter((x) => x !== ci) }))}>×</button>
                 </span>
@@ -503,8 +503,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       <div className="saas-card rounded-2xl p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-              <FileText className="w-4 h-4 text-[#4F46E5]" />
+            <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#5145E5]" />
               <span>Resume Document &amp; Semantic Index</span>
             </h2>
             <p className="text-xs text-[#64748B]">
@@ -514,16 +514,16 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           <div className="flex items-center gap-2">
             <label
               htmlFor={resumeInputId}
-              className="px-3.5 py-2 rounded-xl bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-xs font-bold text-[#1E293B] dark:text-white flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-xs font-bold text-[#172033] dark:text-white flex items-center gap-1.5 cursor-pointer"
             >
-              <Upload className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <Upload className="w-3.5 h-3.5 text-[#5145E5]" />
               <span>{resumeFilename ? `File: ${resumeFilename}` : 'Upload Resume File'}</span>
             </label>
             <input id={resumeInputId} type="file" accept=".pdf,.doc,.docx,.txt,.md" onChange={handleResumeFileSelect} className="hidden" />
             <button
               type="button"
               onClick={handleSyncResumeOnly}
-              className="px-3.5 py-2 rounded-xl bg-[#0EA5A4] text-white text-xs font-bold cursor-pointer"
+              className="px-3.5 py-2 rounded-xl bg-[#06B6D4] text-white text-xs font-bold cursor-pointer"
             >
               Sync Resume Now
             </button>
@@ -535,21 +535,21 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           value={resumeDraftText}
           onChange={(e) => setResumeDraftText(e.target.value)}
           placeholder="Paste or edit your extracted resume text for semantic TF-IDF matching..."
-          className="w-full p-3.5 rounded-xl text-xs font-mono bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+          className="w-full p-3.5 rounded-xl text-xs font-mono bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
         />
       </div>
 
       {/* Education Details */}
       <div className="saas-card rounded-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-[#0EA5A4]" />
+          <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+            <GraduationCap className="w-4 h-4 text-[#06B6D4]" />
             <span>Education History</span>
           </h2>
           <button
             type="button"
             onClick={addEducation}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#4F46E5] bg-indigo-50 dark:bg-indigo-950/50 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold text-[#5145E5] bg-indigo-50 dark:bg-indigo-950/50 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Education</span>
@@ -558,7 +558,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         <div className="space-y-3">
           {(formData.educationList || []).map((edu, idx) => (
-            <div key={idx} className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
+            <div key={idx} className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 grid grid-cols-1 md:grid-cols-5 gap-3 items-center">
               <input
                 type="text"
                 placeholder="Institution"
@@ -568,7 +568,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], institution: e.target.value };
                   setFormData({ ...formData, educationList: list });
                 }}
-                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
@@ -579,7 +579,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], degree: e.target.value };
                   setFormData({ ...formData, educationList: list });
                 }}
-                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
@@ -590,7 +590,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], fieldOfStudy: e.target.value };
                   setFormData({ ...formData, educationList: list });
                 }}
-                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
               <input
                 type="text"
@@ -602,7 +602,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], graduationYear: yr || '', score: sc || '' };
                   setFormData({ ...formData, educationList: list });
                 }}
-                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="px-3 py-2 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
               <button
                 type="button"
@@ -625,20 +625,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="saas-card rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#4F46E5]" />
+            <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+              <Briefcase className="w-4 h-4 text-[#5145E5]" />
               <span>Experience</span>
             </h2>
             <button
               type="button"
               onClick={addExperience}
-              className="text-xs font-bold text-[#4F46E5] flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#5145E5] flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
           {(formData.experience || []).map((exp, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 space-y-2">
+            <div key={idx} className="p-3.5 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-2">
               <div className="grid grid-cols-3 gap-2">
                 <input
                   type="text"
@@ -649,7 +649,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     list[idx] = { ...list[idx], role: e.target.value };
                     setFormData({ ...formData, experience: list });
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
                 />
                 <input
                   type="text"
@@ -660,7 +660,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     list[idx] = { ...list[idx], company: e.target.value };
                     setFormData({ ...formData, experience: list });
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
                 />
                 <input
                   type="text"
@@ -671,7 +671,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     list[idx] = { ...list[idx], duration: e.target.value };
                     setFormData({ ...formData, experience: list });
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
                 />
               </div>
               <textarea
@@ -683,7 +683,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], description: e.target.value };
                   setFormData({ ...formData, experience: list });
                 }}
-                className="w-full p-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="w-full p-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
             </div>
           ))}
@@ -691,20 +691,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
 
         <div className="saas-card rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
-              <FolderGit2 className="w-4 h-4 text-[#0EA5A4]" />
+            <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+              <FolderGit2 className="w-4 h-4 text-[#06B6D4]" />
               <span>Projects</span>
             </h2>
             <button
               type="button"
               onClick={addProject}
-              className="text-xs font-bold text-[#0EA5A4] flex items-center gap-1 cursor-pointer"
+              className="text-xs font-bold text-[#06B6D4] flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" /> Add
             </button>
           </div>
           {(formData.projects || []).map((proj, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 space-y-2">
+            <div key={idx} className="p-3.5 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-2">
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -715,7 +715,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     list[idx] = { ...list[idx], title: e.target.value };
                     setFormData({ ...formData, projects: list });
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
                 />
                 <input
                   type="text"
@@ -726,7 +726,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                     list[idx] = { ...list[idx], techStack: e.target.value };
                     setFormData({ ...formData, projects: list });
                   }}
-                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
                 />
               </div>
               <textarea
@@ -738,7 +738,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                   list[idx] = { ...list[idx], description: e.target.value };
                   setFormData({ ...formData, projects: list });
                 }}
-                className="w-full p-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700"
+                className="w-full p-2.5 rounded-lg text-xs bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700"
               />
             </div>
           ))}

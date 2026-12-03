@@ -90,6 +90,40 @@ function filterAndSortOpportunities(
 export function createPortalRouter(): Router {
   const router = Router();
 
+  // Public Landing Page Overview (Real DB metrics + featured roles + skill demand)
+  router.get('/public/overview', (_req: Request, res: Response) => {
+    const jobs = listOpportunities({ type: 'job' });
+    const internships = listOpportunities({ type: 'internship' });
+    const companies = listCompanies();
+    const totalApplications = queryOne<{ cnt: number }>('SELECT COUNT(*) as cnt FROM applications')?.cnt || 0;
+    const totalCandidates = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM users WHERE role = 'candidate'")?.cnt || 0;
+
+    const skillCounts: Record<string, number> = {};
+    for (const opp of [...jobs, ...internships]) {
+      for (const sk of opp.requiredSkills) {
+        skillCounts[sk] = (skillCounts[sk] || 0) + 1;
+      }
+    }
+    const topSkills = Object.entries(skillCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([skill, count]) => ({ skill, count }));
+
+    res.json({
+      stats: {
+        totalJobs: jobs.length,
+        totalInternships: internships.length,
+        totalCompanies: companies.length,
+        totalApplications,
+        totalCandidates,
+      },
+      featuredJobs: jobs.slice(0, 6),
+      featuredInternships: internships.slice(0, 6),
+      companies,
+      topSkills,
+    });
+  });
+
   // Public Companies List
   router.get('/companies', (_req: Request, res: Response) => {
     res.json({ companies: listCompanies() });

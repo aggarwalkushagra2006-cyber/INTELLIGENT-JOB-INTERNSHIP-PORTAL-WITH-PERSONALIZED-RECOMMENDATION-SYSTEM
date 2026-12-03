@@ -7,6 +7,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Sidebar, NavTabType } from './components/Sidebar';
 import { TopNavbar } from './components/TopNavbar';
 import { AuthView } from './components/AuthView';
+import { LandingPage } from './components/LandingPage';
+import { ToastBanner, type ToastMessage } from './components/ToastBanner';
 import { DashboardView } from './components/DashboardView';
 import { OpportunityListingsPage } from './components/OpportunityListingsPage';
 import { AiRecommendationSection } from './components/AiRecommendationSection';
@@ -104,10 +106,28 @@ export default function App() {
   // Auth & Workspace Bootstrap State
   const [bootstrapping, setBootstrapping] = useState(true);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [unauthView, setUnauthView] = useState<'landing' | 'auth'>('landing');
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register' | 'admin'>('login');
   const [activeTab, setActiveTab] = useState<NavTabType>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback(
+    (toast: Omit<ToastMessage, 'id'>) => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      setToasts((prev) => [...prev.slice(-3), { ...toast, id }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 4200);
+    },
+    []
+  );
 
   // Database-Synced Portal Data
   const [candidateProfile, setCandidateProfile] = useState<CandidateProfile>(EMPTY_PROFILE);
@@ -175,8 +195,32 @@ export default function App() {
     setBootstrapping(true);
     try {
       await hydrateWorkspace(user.role === 'admin' ? 'admin' : 'dashboard');
+      pushToast({
+        type: 'success',
+        title: `Welcome back, ${user.name.split(' ')[0] || 'Candidate'}`,
+        message: 'Your workspace and AI recommendations are synced.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Workspace Sync Failed',
+        message: err instanceof Error ? err.message : 'Unable to load workspace.',
+      });
     } finally {
       setBootstrapping(false);
+    }
+  };
+
+  const handleLaunchDemo = async () => {
+    try {
+      const res = await authApi.demoCandidate();
+      await handleAuthenticated(res.user);
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Demo Launch Failed',
+        message: err instanceof Error ? err.message : 'Unable to start demo session.',
+      });
     }
   };
 
@@ -200,53 +244,123 @@ export default function App() {
 
   // Profile & Skills Actions
   const handleSaveProfile = async (updatedProfile: CandidateProfile) => {
-    const res = await portalApi.updateProfile(updatedProfile);
-    setCandidateProfile(res.profile);
-    setRecommendations(res.recommendations);
-    setStats(res.stats);
-    setAuthUser((prev) =>
-      prev
-        ? {
-            ...prev,
-            name: res.profile.name || prev.name,
-            avatarUrl: res.profile.avatarUrl,
-          }
-        : prev
-    );
+    try {
+      const res = await portalApi.updateProfile(updatedProfile);
+      setCandidateProfile(res.profile);
+      setRecommendations(res.recommendations);
+      setStats(res.stats);
+      setAuthUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              name: res.profile.name || prev.name,
+              avatarUrl: res.profile.avatarUrl,
+            }
+          : prev
+      );
+      pushToast({
+        type: 'success',
+        title: 'Profile Updated',
+        message: 'AI match rankings recalculated from your updated profile.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Profile Save Failed',
+        message: err instanceof Error ? err.message : 'Could not save profile changes.',
+      });
+      throw err;
+    }
   };
 
   const handleUploadResume = async (filename: string, resumeText: string) => {
-    const res = await portalApi.uploadResume(filename, resumeText);
-    setCandidateProfile(res.profile);
-    setRecommendations(res.recommendations);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.uploadResume(filename, resumeText);
+      setCandidateProfile(res.profile);
+      setRecommendations(res.recommendations);
+      setStats(res.stats);
+      pushToast({
+        type: 'success',
+        title: 'Resume Parsed & Synced',
+        message: `${filename} analyzed for skill extraction and AI ranking.`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Resume Upload Failed',
+        message: err instanceof Error ? err.message : 'Unable to parse resume.',
+      });
+      throw err;
+    }
   };
 
   const handleSyncSkillsFromResumeBuilder = async (skills: string[]) => {
-    const res = await portalApi.updateProfile({
-      ...candidateProfile,
-      skills,
-    });
-    setCandidateProfile(res.profile);
-    setRecommendations(res.recommendations);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.updateProfile({
+        ...candidateProfile,
+        skills,
+      });
+      setCandidateProfile(res.profile);
+      setRecommendations(res.recommendations);
+      setStats(res.stats);
+      pushToast({
+        type: 'success',
+        title: 'Skills Synced from Resume',
+        message: `${skills.length} skills synced with AI recommendations.`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Skill Sync Failed',
+        message: err instanceof Error ? err.message : 'Could not sync skills.',
+      });
+    }
   };
 
   const handleUpdateSettingsPreferences = async (updated: Partial<CandidateProfile>) => {
-    const res = await portalApi.updateProfile({
-      ...candidateProfile,
-      ...updated,
-    });
-    setCandidateProfile(res.profile);
-    setRecommendations(res.recommendations);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.updateProfile({
+        ...candidateProfile,
+        ...updated,
+      });
+      setCandidateProfile(res.profile);
+      setRecommendations(res.recommendations);
+      setStats(res.stats);
+      pushToast({
+        type: 'success',
+        title: 'Preferences Saved',
+        message: 'Location, role, and compensation targets updated.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Settings Update Failed',
+        message: err instanceof Error ? err.message : 'Unable to update preferences.',
+      });
+    }
   };
 
   // Saved / Applications / Interviews Actions
   const handleToggleSave = async (oppId: string) => {
-    const res = await portalApi.toggleSave(oppId);
-    setSavedOpportunityIds(res.savedIds);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.toggleSave(oppId);
+      setSavedOpportunityIds(res.savedIds);
+      setStats(res.stats);
+      const isNowSaved = res.savedIds.includes(oppId);
+      pushToast({
+        type: 'info',
+        title: isNowSaved ? 'Saved Opportunity' : 'Removed from Saved',
+        message: isNowSaved
+          ? 'Added to your Saved Opportunities list.'
+          : 'Removed from your Saved Opportunities list.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Action Failed',
+        message: err instanceof Error ? err.message : 'Unable to update saved status.',
+      });
+    }
   };
 
   const handleSubmitApplication = async (payload: {
@@ -255,51 +369,104 @@ export default function App() {
     resumeDataUrl?: string;
     coverNote?: string;
   }) => {
-    const res = await portalApi.apply(payload);
-    setApplications(res.applications);
-    setNotifications(res.notifications);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.apply(payload);
+      setApplications(res.applications);
+      setNotifications(res.notifications);
+      setStats(res.stats);
+      pushToast({
+        type: 'success',
+        title: 'Application Submitted',
+        message: 'Your application has been recorded and tracked in My Applications.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Application Failed',
+        message: err instanceof Error ? err.message : 'Could not submit application.',
+      });
+      throw err;
+    }
   };
 
   const handleWithdrawApplication = async (applicationId: string) => {
-    const res = await portalApi.withdrawApplication(applicationId);
-    setApplications(res.applications);
-    setStats(res.stats);
+    try {
+      const res = await portalApi.withdrawApplication(applicationId);
+      setApplications(res.applications);
+      setStats(res.stats);
+      pushToast({
+        type: 'info',
+        title: 'Application Withdrawn',
+        message: 'Status updated in your application audit log.',
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Withdrawal Failed',
+        message: err instanceof Error ? err.message : 'Unable to withdraw application.',
+      });
+    }
   };
 
   const handleConfirmInterviewSlot = async (interviewId: string, slot: InterviewSlot) => {
-    const target = interviews.find((i) => i.id === interviewId);
-    const targetTimestamp = getInterviewTargetTimestamp({
-      ...(target || {
-        id: interviewId,
-        opportunityTitle: '',
-        company: '',
-        companyLogoText: '',
-        companyColor: '#4F46E5',
-        roundName: '',
-        roundType: 'Technical',
-        status: 'Scheduled',
-        interviewer: { name: '', role: '' },
-        meetingPlatform: 'Google Meet',
-        meetingLink: '',
-        availableSlots: [slot],
-      }),
-      selectedDate: slot.dateLabel,
-      selectedTime: slot.time,
-      targetTimestamp: undefined,
-    });
+    try {
+      const target = interviews.find((i) => i.id === interviewId);
+      const targetTimestamp = getInterviewTargetTimestamp({
+        ...(target || {
+          id: interviewId,
+          opportunityTitle: '',
+          company: '',
+          companyLogoText: '',
+          companyColor: '#5145E5',
+          roundName: '',
+          roundType: 'Technical',
+          status: 'Scheduled',
+          interviewer: { name: '', role: '' },
+          meetingPlatform: 'Google Meet',
+          meetingLink: '',
+          availableSlots: [slot],
+        }),
+        selectedDate: slot.dateLabel,
+        selectedTime: slot.time,
+        targetTimestamp: undefined,
+      });
 
-    const res = await portalApi.confirmInterviewSlot(interviewId, {
-      selectedDate: slot.dateLabel,
-      selectedTime: slot.time,
-      targetTimestamp,
-    });
-    setInterviews(res.interviews);
+      const res = await portalApi.confirmInterviewSlot(interviewId, {
+        selectedDate: slot.dateLabel,
+        selectedTime: slot.time,
+        targetTimestamp,
+      });
+      setInterviews(res.interviews);
+      pushToast({
+        type: 'success',
+        title: 'Interview Slot Confirmed',
+        message: `${slot.dateLabel} at ${slot.time} locked in with live countdown.`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Slot Confirmation Failed',
+        message: err instanceof Error ? err.message : 'Unable to confirm slot.',
+      });
+    }
   };
 
   const handleScheduleNewInterview = async (newInterview: ScheduledInterview) => {
-    const res = await portalApi.createInterview(newInterview);
-    setInterviews(res.interviews);
+    try {
+      const res = await portalApi.createInterview(newInterview);
+      setInterviews(res.interviews);
+      pushToast({
+        type: 'success',
+        title: 'Interview Scheduled',
+        message: `${newInterview.company} (${newInterview.roundName}) added to upcoming schedule.`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Schedule Failed',
+        message: err instanceof Error ? err.message : 'Unable to schedule interview.',
+      });
+    }
   };
 
   const handleOpenScheduler = (interviewId?: string) => {
@@ -316,6 +483,7 @@ export default function App() {
     await authApi.logout();
     setLogoutModalOpen(false);
     setAuthUser(null);
+    setUnauthView('landing');
     setCandidateProfile(EMPTY_PROFILE);
     setOpportunities([]);
     setApplications([]);
@@ -374,34 +542,114 @@ export default function App() {
   if (bootstrapping) {
     return (
       <div
-        className={`min-h-screen flex items-center justify-center transition-colors ${
-          theme === 'dark' ? 'bg-[#0B1120] text-slate-100' : 'bg-[#F8FAFC] text-[#1E293B]'
+        className={`min-h-screen transition-colors ${
+          theme === 'dark' ? 'bg-[#090D1A] text-slate-100' : 'bg-[#F7F8FF] text-[#172033]'
         }`}
       >
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full border-3 border-[#4F46E5] border-t-transparent animate-spin" />
-          <p className="text-sm font-semibold text-[#64748B] dark:text-slate-400">
-            Loading CareerOrbit AI workspace...
-          </p>
+        <div className="flex min-h-screen">
+          {/* Skeleton Sidebar */}
+          <div className="hidden lg:flex w-[260px] flex-col gap-4 p-5 bg-white dark:bg-[#0F172A] border-r border-[#E7E9F4] dark:border-slate-800">
+            <div className="h-9 w-36 rounded-xl bg-indigo-100/70 dark:bg-slate-800 animate-pulse" />
+            <div className="space-y-2.5 mt-4">
+              {Array.from({ length: 7 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="h-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 animate-pulse"
+                />
+              ))}
+            </div>
+          </div>
+          {/* Skeleton Content */}
+          <div className="flex-1 flex flex-col">
+            <div className="h-16 px-6 flex items-center justify-between bg-white/80 dark:bg-[#0F172A]/80 border-b border-[#E7E9F4] dark:border-slate-800">
+              <div className="h-9 w-64 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse" />
+                <div className="h-9 w-28 rounded-xl bg-indigo-100/70 dark:bg-slate-800 animate-pulse" />
+              </div>
+            </div>
+            <div className="max-w-[1520px] w-full mx-auto p-6 space-y-6">
+              <div className="h-40 rounded-3xl bg-white dark:bg-[#0F172A] border border-[#E7E9F4] dark:border-slate-800 animate-pulse" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-28 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#E7E9F4] dark:border-slate-800 animate-pulse"
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   if (!authUser) {
+    if (unauthView === 'landing') {
+      return (
+        <>
+          <LandingPage
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onOpenAuth={(mode) => {
+              setAuthInitialMode(mode);
+              setUnauthView('auth');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onLaunchDemo={handleLaunchDemo}
+            onViewOpportunityDetails={(opp) => setSelectedDetailsOpportunity(opp)}
+          />
+          <OpportunityDetailsModal
+            opportunity={selectedDetailsOpportunity}
+            candidateProfile={EMPTY_PROFILE}
+            recommendation={null}
+            isOpen={selectedDetailsOpportunity !== null}
+            isSaved={false}
+            hasApplied={false}
+            onClose={() => setSelectedDetailsOpportunity(null)}
+            onApply={() => {
+              setSelectedDetailsOpportunity(null);
+              setAuthInitialMode('register');
+              setUnauthView('auth');
+            }}
+            onToggleSave={() => {
+              setSelectedDetailsOpportunity(null);
+              setAuthInitialMode('login');
+              setUnauthView('auth');
+            }}
+            onAnalyzeWithAi={() => {
+              setSelectedDetailsOpportunity(null);
+              setAuthInitialMode('login');
+              setUnauthView('auth');
+            }}
+          />
+          <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+        </>
+      );
+    }
+
     return (
-      <AuthView
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        onAuthenticated={handleAuthenticated}
-      />
+      <>
+        <AuthView
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          initialMode={authInitialMode}
+          onBackToLanding={() => {
+            setUnauthView('landing');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onAuthenticated={handleAuthenticated}
+        />
+        <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+      </>
     );
   }
 
   return (
     <div
       className={`min-h-screen flex flex-col transition-colors duration-200 ${
-        theme === 'dark' ? 'bg-[#0B1120] text-slate-100' : 'bg-[#F8FAFC] text-[#1E293B]'
+        theme === 'dark' ? 'bg-[#090D1A] text-slate-100' : 'bg-[#F7F8FF] text-[#172033]'
       }`}
     >
       <div className="flex-1 flex w-full min-h-screen">
@@ -574,9 +822,9 @@ export default function App() {
 
             {activeTab === 'settings' && (
               <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
-                <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-6">
+                <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-[#0F172A] border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-6">
                   <div>
-                    <h2 className="text-xl font-bold text-[#1E293B] dark:text-white">
+                    <h2 className="text-xl font-bold text-[#172033] dark:text-white">
                       Portal Preferences &amp; Display Settings
                     </h2>
                     <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400 mt-1">
@@ -584,29 +832,29 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 flex items-center justify-between gap-4">
                     <div>
-                      <div className="text-sm font-bold text-[#1E293B] dark:text-white">
+                      <div className="text-sm font-bold text-[#172033] dark:text-white">
                         Appearance Theme
                       </div>
                       <div className="text-xs text-[#64748B] dark:text-slate-400">
                         {theme === 'dark'
-                          ? 'Dark Slate Workspace Active'
-                          : 'Clean SaaS Light Workspace Active (Default)'}
+                          ? 'Dark Obsidian Workspace Active'
+                          : '3D AI SaaS Light Workspace Active (Default)'}
                       </div>
                     </div>
                     <button
                       onClick={toggleTheme}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[#4F46E5] hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition-colors"
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[#5145E5] hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition-colors"
                     >
                       Switch to {theme === 'dark' ? 'Light' : 'Dark'} Mode
                     </button>
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0] dark:border-slate-800">
+                  <div className="flex justify-end gap-3 pt-4 border-t border-[#E7E9F4] dark:border-slate-800">
                     <button
                       onClick={() => setSettingsModalOpen(true)}
-                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-indigo-700 transition-colors cursor-pointer shadow-xs"
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-indigo-700 transition-colors cursor-pointer shadow-xs"
                     >
                       Configure Compensation &amp; Alerts
                     </button>
@@ -713,6 +961,8 @@ export default function App() {
         onConfirmSlot={handleConfirmInterviewSlot}
         onScheduleNewInterview={handleScheduleNewInterview}
       />
+
+      <ToastBanner toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

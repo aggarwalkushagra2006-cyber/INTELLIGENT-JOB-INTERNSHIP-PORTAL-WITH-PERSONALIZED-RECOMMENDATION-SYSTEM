@@ -94,18 +94,18 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-white dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-slate-700 rounded-3xl shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-[#090D1A] border border-[#E7E9F4] dark:border-slate-700 rounded-3xl shadow-2xl overflow-hidden my-8 max-h-[90vh] flex flex-col">
         
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900/60">
+        <div className="px-6 py-4 border-b border-[#E7E9F4] dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900/60">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-50/70 dark:bg-blue-600/20 border border-[#E2E8F0] dark:border-blue-500/40 flex items-center justify-center text-[#4F46E5] dark:text-blue-400 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-indigo-50/70 dark:bg-blue-600/20 border border-[#E7E9F4] dark:border-blue-500/40 flex items-center justify-center text-[#5145E5] dark:text-blue-400 shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-[#1E293B] dark:text-white flex items-center gap-2">
+              <h3 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
                 ATS-Optimized Resume Builder
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50/70 text-[#4F46E5] dark:bg-blue-950 dark:text-cyan-300 border border-[#E2E8F0] dark:border-blue-500/30 font-medium">
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-50/70 text-[#5145E5] dark:bg-blue-950 dark:text-cyan-300 border border-[#E7E9F4] dark:border-blue-500/30 font-medium">
                   Live Preview
                 </span>
               </h3>
@@ -121,7 +121,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs ${
                 syncedSuccess
                   ? 'bg-emerald-600 text-white'
-                  : 'bg-[#4F46E5] hover:bg-blue-700 text-white'
+                  : 'bg-[#5145E5] hover:bg-blue-700 text-white'
               }`}
             >
               {syncedSuccess ? <CheckCircle className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
@@ -130,16 +130,16 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
 
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 rounded-xl bg-indigo-50/70 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#4F46E5] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-indigo-50/70 hover:bg-blue-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#5145E5] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Print or export as PDF"
             >
-              <Printer className="w-3.5 h-3.5 text-[#4F46E5] dark:text-cyan-400" />
+              <Printer className="w-3.5 h-3.5 text-[#5145E5] dark:text-cyan-400" />
               <span>Print / PDF</span>
             </button>
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-xl text-[#64748B] hover:text-[#1E293B] dark:hover:text-white hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
+              className="p-1.5 rounded-xl text-[#64748B] hover:text-[#172033] dark:hover:text-white hover:bg-[#F7F8FF] dark:hover:bg-slate-800 transition-colors ml-2 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -147,11 +147,11 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
         </div>
 
         {/* Modal Body: Split view (Editor on left, Live ATS Preview on right) */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0] dark:divide-slate-800">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E7E9F4] dark:divide-slate-800">
           
           {/* Left Column: Form Fields */}
           <div className="lg:col-span-6 p-6 space-y-6 bg-white dark:bg-transparent">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5]">
               Personal & Contact Information
             </div>
 
@@ -162,7 +162,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                   type="text"
                   value={resumeData.fullName}
                   onChange={(e) => setResumeData({ ...resumeData, fullName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
 
@@ -172,7 +172,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                   type="email"
                   value={resumeData.email}
                   onChange={(e) => setResumeData({ ...resumeData, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
 
@@ -182,7 +182,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                   type="text"
                   value={resumeData.phone}
                   onChange={(e) => setResumeData({ ...resumeData, phone: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
 
@@ -192,7 +192,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                   type="text"
                   value={resumeData.github}
                   onChange={(e) => setResumeData({ ...resumeData, github: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                 />
               </div>
             </div>
@@ -203,14 +203,14 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                 rows={3}
                 value={resumeData.summary}
                 onChange={(e) => setResumeData({ ...resumeData, summary: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-xs text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-xs text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
             {/* Technical Skills Editor */}
-            <div className="pt-2 border-t border-[#E2E8F0] dark:border-slate-800">
+            <div className="pt-2 border-t border-[#E7E9F4] dark:border-slate-800">
               <div className="flex items-center justify-between mb-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-[#4F46E5]">
+                <label className="text-xs font-bold uppercase tracking-wider text-[#5145E5]">
                   Key Technical Competencies
                 </label>
                 <span className="text-[11px] text-[#64748B]">
@@ -225,23 +225,23 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                   value={activeSkillInput}
                   onChange={(e) => setActiveSkillInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddSkill())}
-                  className="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-xs text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="flex-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-xs text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                 />
                 <button
                   type="button"
                   onClick={handleAddSkill}
-                  className="px-3 py-1.5 rounded-xl bg-[#4F46E5] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer shadow-xs"
+                  className="px-3 py-1.5 rounded-xl bg-[#5145E5] hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1 cursor-pointer shadow-xs"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add</span>
                 </button>
               </div>
 
-              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl bg-[#F8FAFC] dark:bg-slate-950/70 border border-[#E2E8F0] dark:border-slate-800">
+              <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl bg-[#F7F8FF] dark:bg-slate-950/70 border border-[#E7E9F4] dark:border-slate-800">
                 {resumeData.skills.map((skill) => (
                   <span
                     key={skill}
-                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50/70 text-[#4F46E5] border border-[#E2E8F0] text-xs font-medium"
+                    className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-indigo-50/70 text-[#5145E5] border border-[#E7E9F4] text-xs font-medium"
                   >
                     <span>{skill}</span>
                     <button
@@ -257,7 +257,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
             </div>
 
             {/* Featured Projects Highlight */}
-            <div className="pt-2 border-t border-[#E2E8F0] dark:border-slate-800">
+            <div className="pt-2 border-t border-[#E7E9F4] dark:border-slate-800">
               <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2">
                 Key Capstone Project
               </div>
@@ -270,7 +270,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                     updated[0].title = e.target.value;
                     setResumeData({ ...resumeData, projects: updated });
                   }}
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                   placeholder="Project Title"
                 />
                 <input
@@ -281,7 +281,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
                     updated[0].techStack = e.target.value;
                     setResumeData({ ...resumeData, projects: updated });
                   }}
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-blue-500/15"
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5] focus:ring-2 focus:ring-blue-500/15"
                   placeholder="Tech Stack Used"
                 />
               </div>
@@ -290,7 +290,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
           </div>
 
           {/* Right Column: Live ATS-Formatted Document Sheet */}
-          <div className="lg:col-span-6 p-6 bg-[#F8FAFC] dark:bg-slate-950 flex flex-col justify-start">
+          <div className="lg:col-span-6 p-6 bg-[#F7F8FF] dark:bg-slate-950 flex flex-col justify-start">
             <div className="text-xs text-[#64748B] dark:text-slate-400 uppercase tracking-wider font-semibold mb-3 flex items-center justify-between">
               <span>Standard ATS-Engineered Sheet</span>
               <span className="font-mono text-emerald-600 dark:text-emerald-400 text-[11px] font-bold">Pass Rate: 98%</span>

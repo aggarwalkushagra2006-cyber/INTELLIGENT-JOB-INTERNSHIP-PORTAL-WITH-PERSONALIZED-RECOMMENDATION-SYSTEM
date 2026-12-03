@@ -158,7 +158,23 @@ export interface BootstrapResponse {
   stats: DashboardStats;
 }
 
+export interface PublicOverviewResponse {
+  stats: {
+    totalJobs: number;
+    totalInternships: number;
+    totalCompanies: number;
+    totalApplications: number;
+    totalCandidates: number;
+  };
+  featuredJobs: Opportunity[];
+  featuredInternships: Opportunity[];
+  companies: Company[];
+  topSkills: { skill: string; count: number }[];
+}
+
 export const portalApi = {
+  getPublicOverview: () => request<PublicOverviewResponse>('/api/public/overview'),
+
   bootstrap: () => request<BootstrapResponse>('/api/bootstrap'),
 
   getPublicOpportunities: (params?: Record<string, string | number>) => {

@@ -120,11 +120,11 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
       {/* Header */}
       <div className="saas-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#4F46E5] flex items-center gap-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5] flex items-center gap-1.5">
             <Sparkles className="w-4 h-4" />
             <span>Server-Side Gemini AI Suite</span>
           </div>
-          <h1 className="text-2xl font-extrabold text-[#1E293B] dark:text-white">
+          <h1 className="text-2xl font-extrabold text-[#172033] dark:text-white">
             AI Career Copilot &amp; Resume Intelligence
           </h1>
           <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
@@ -137,8 +137,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             onClick={() => setActiveSubTab('chat')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
               activeSubTab === 'chat'
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#64748B] border border-[#E2E8F0] dark:border-slate-700'
+                ? 'bg-[#5145E5] text-white'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
             }`}
           >
             <Bot className="w-3.5 h-3.5" />
@@ -148,8 +148,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             onClick={() => setActiveSubTab('resume')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
               activeSubTab === 'resume'
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#64748B] border border-[#E2E8F0] dark:border-slate-700'
+                ? 'bg-[#5145E5] text-white'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
             }`}
           >
             <FileSearch className="w-3.5 h-3.5" />
@@ -159,8 +159,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             onClick={() => setActiveSubTab('matcher')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
               activeSubTab === 'matcher'
-                ? 'bg-[#4F46E5] text-white'
-                : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#64748B] border border-[#E2E8F0] dark:border-slate-700'
+                ? 'bg-[#5145E5] text-white'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
             }`}
           >
             <Target className="w-3.5 h-3.5" />
@@ -192,8 +192,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 <div
                   className={`max-w-[82%] p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
                     m.role === 'user'
-                      ? 'bg-[#4F46E5] text-white'
-                      : 'bg-[#F8FAFC] dark:bg-slate-900 text-[#1E293B] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-800'
+                      ? 'bg-[#5145E5] text-white'
+                      : 'bg-[#F7F8FF] dark:bg-slate-900 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-800'
                   }`}
                 >
                   {m.content}
@@ -202,7 +202,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             ))}
             {chatLoading && (
               <div className="flex items-center gap-2 text-xs text-[#64748B] p-2">
-                <Loader2 className="w-4 h-4 animate-spin text-[#4F46E5]" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#5145E5]" />
                 <span>Thinking with Gemini AI...</span>
               </div>
             )}
@@ -215,7 +215,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             </div>
           )}
 
-          <div className="pt-3 mt-3 border-t border-[#E2E8F0] dark:border-slate-800 space-y-2.5">
+          <div className="pt-3 mt-3 border-t border-[#E7E9F4] dark:border-slate-800 space-y-2.5">
             <div className="flex flex-wrap gap-2">
               {[
                 'Which open internship suits my current skills best?',
@@ -226,7 +226,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                   key={prompt}
                   type="button"
                   onClick={() => setChatInput(prompt)}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] hover:text-[#4F46E5] cursor-pointer"
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B] hover:text-[#5145E5] cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -239,12 +239,12 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="Ask CareerOrbit AI about roles, missing skills, or interview strategy..."
-                className="flex-1 px-4 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                className="flex-1 px-4 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
               />
               <button
                 type="submit"
                 disabled={chatLoading || !chatInput.trim()}
-                className="px-4 py-2.5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Send</span>
@@ -258,7 +258,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
       {activeSubTab === 'resume' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 saas-card rounded-2xl p-6 space-y-4">
-            <h2 className="text-base font-bold text-[#1E293B] dark:text-white">
+            <h2 className="text-base font-bold text-[#172033] dark:text-white">
               Resume Content &amp; Target Track
             </h2>
             <div>
@@ -267,7 +267,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 type="text"
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full px-3.5 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               />
             </div>
             <div>
@@ -279,7 +279,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 value={resumeText}
                 onChange={(e) => setResumeText(e.target.value)}
                 placeholder="Paste your resume text here..."
-                className="w-full p-3.5 rounded-xl text-xs font-mono bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                className="w-full p-3.5 rounded-xl text-xs font-mono bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
               />
             </div>
             {resumeError && (
@@ -290,7 +290,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             <button
               onClick={handleAnalyzeResume}
               disabled={resumeLoading || !resumeText.trim()}
-              className="w-full py-2.5 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
             >
               {resumeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               <span>Run Gemini AI Resume Audit</span>
@@ -300,10 +300,10 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
           <div className="lg:col-span-6 saas-card rounded-2xl p-6 space-y-5">
             {resumeResult ? (
               <>
-                <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0] dark:border-slate-800">
+                <div className="flex items-center justify-between pb-4 border-b border-[#E7E9F4] dark:border-slate-800">
                   <div>
                     <div className="text-xs font-semibold text-[#64748B]">ATS Readiness Score</div>
-                    <div className="text-3xl font-extrabold text-[#4F46E5] tabular-nums">
+                    <div className="text-3xl font-extrabold text-[#5145E5] tabular-nums">
                       {resumeResult.atsScore}/100
                     </div>
                   </div>
@@ -314,7 +314,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-2">
                     Key Strengths
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-[#1E293B] dark:text-slate-300">
+                  <ul className="space-y-1.5 text-xs text-[#172033] dark:text-slate-300">
                     {resumeResult.strengths.map((s, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -328,7 +328,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                   <h3 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mb-2">
                     Actionable Improvements
                   </h3>
-                  <ul className="space-y-1.5 text-xs text-[#1E293B] dark:text-slate-300">
+                  <ul className="space-y-1.5 text-xs text-[#172033] dark:text-slate-300">
                     {resumeResult.improvements.map((imp, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
@@ -346,21 +346,21 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                     {resumeResult.missingKeywords.map((kw) => (
                       <span
                         key={kw}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#4F46E5] font-semibold"
+                        className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#5145E5] font-semibold"
                       >
                         +{kw}
                       </span>
                     ))}
                   </div>
                   <div className="text-xs text-[#64748B]">
-                    Recommended Tracks: <strong className="text-[#1E293B] dark:text-white">{resumeResult.suggestedCareerPaths.join(' · ')}</strong>
+                    Recommended Tracks: <strong className="text-[#172033] dark:text-white">{resumeResult.suggestedCareerPaths.join(' · ')}</strong>
                   </div>
                 </div>
               </>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-3">
                 <FileSearch className="w-10 h-10 text-[#64748B]" />
-                <h3 className="text-sm font-bold text-[#1E293B] dark:text-white">
+                <h3 className="text-sm font-bold text-[#172033] dark:text-white">
                   Ready for AI Resume Evaluation
                 </h3>
                 <p className="text-xs text-[#64748B] max-w-sm">
@@ -383,7 +383,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               <select
                 value={selectedOppId}
                 onChange={(e) => setSelectedOppId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
               >
                 {opportunities.map((opp) => (
                   <option key={opp.id} value={opp.id}>
@@ -395,7 +395,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
             <button
               onClick={handleMatchJd}
               disabled={matchLoading || !selectedOppId}
-              className="px-6 py-2.5 rounded-xl bg-[#0EA5A4] hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+              className="px-6 py-2.5 rounded-xl bg-[#06B6D4] hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
             >
               {matchLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
               <span>Evaluate Resume vs JD</span>
@@ -410,16 +410,16 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
           {matchResult && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase text-[#64748B]">Fit Verdict</span>
-                  <span className="text-lg font-extrabold text-[#4F46E5] tabular-nums">
+                  <span className="text-lg font-extrabold text-[#5145E5] tabular-nums">
                     {matchResult.estimatedMatchPercent}% — {matchResult.fitVerdict}
                   </span>
                 </div>
                 <div>
                   <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Matched Competencies</div>
-                  <ul className="space-y-1 text-xs text-[#1E293B] dark:text-slate-300">
+                  <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
                     {matchResult.matchedCompetencies.map((c, i) => (
                       <li key={i}>• {c}</li>
                     ))}
@@ -427,7 +427,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 </div>
                 <div>
                   <div className="text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">Missing Skills</div>
-                  <ul className="space-y-1 text-xs text-[#1E293B] dark:text-slate-300">
+                  <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
                     {matchResult.missingSkills.map((m, i) => (
                       <li key={i}>• {m}</li>
                     ))}
@@ -435,16 +435,16 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-3">
                 <div>
-                  <div className="text-xs font-bold text-[#4F46E5] mb-1">Tailored Cover Note</div>
-                  <p className="text-xs text-[#1E293B] dark:text-slate-300 leading-relaxed italic">
+                  <div className="text-xs font-bold text-[#5145E5] mb-1">Tailored Cover Note</div>
+                  <p className="text-xs text-[#172033] dark:text-slate-300 leading-relaxed italic">
                     &quot;{matchResult.tailoredCoverNote}&quot;
                   </p>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-[#0EA5A4] mb-1">Upskilling Action Plan</div>
-                  <ul className="space-y-1 text-xs text-[#1E293B] dark:text-slate-300">
+                  <div className="text-xs font-bold text-[#06B6D4] mb-1">Upskilling Action Plan</div>
+                  <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
                     {matchResult.upskillingPlan.map((step, i) => (
                       <li key={i}>
                         {i + 1}. {step}

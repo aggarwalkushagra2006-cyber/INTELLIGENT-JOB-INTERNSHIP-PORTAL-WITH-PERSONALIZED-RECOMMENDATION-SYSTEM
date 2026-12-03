@@ -23,6 +23,7 @@ interface AuthViewProps {
   onToggleTheme: () => void;
   onAuthenticated: (user: AuthUser) => void;
   initialMode?: 'login' | 'register' | 'admin';
+  onBackToLanding?: () => void;
 }
 
 export const AuthView: React.FC<AuthViewProps> = ({
@@ -30,6 +31,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   onToggleTheme,
   onAuthenticated,
   initialMode = 'login',
+  onBackToLanding,
 }) => {
   const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'admin'>(initialMode);
   const [loading, setLoading] = useState(false);
@@ -51,6 +53,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
   // Admin status
   const [adminStatus, setAdminStatus] = useState<{ hasAdmin: boolean; hasEnvPasscode: boolean } | null>(null);
   const [adminPasscode, setAdminPasscode] = useState('');
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
 
   useEffect(() => {
     if (mode === 'admin') {
@@ -145,16 +151,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1120] text-[#1E293B] dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F7F8FF] dark:bg-[#090D1A] text-[#172033] dark:text-slate-100 flex flex-col">
       {/* Top minimal bar */}
-      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-[#E2E8F0] dark:border-slate-800 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-md">
+      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-[#E7E9F4] dark:border-slate-800 bg-white/85 dark:bg-[#0F1629]/85 backdrop-blur-md">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#4F46E5] flex items-center justify-center text-white shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#5145E5] to-[#7C3AED] flex items-center justify-center text-white shadow-sm">
             <Briefcase className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-base font-extrabold tracking-tight text-[#1E293B] dark:text-white flex items-center gap-1.5">
-              CareerOrbit <span className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">AI</span>
+            <div className="text-base font-extrabold tracking-tight text-[#172033] dark:text-white">
+              CareerOrbit AI
             </div>
             <p className="text-xs text-[#64748B] dark:text-slate-400">
               Personalized Job &amp; Internship Intelligence Platform
@@ -163,6 +169,15 @@ export const AuthView: React.FC<AuthViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2.5">
+          {onBackToLanding && (
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#F7F8FF] dark:bg-slate-900 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5] cursor-pointer"
+            >
+              Back to Overview
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -171,8 +186,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
             }}
             className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-1.5 ${
               mode === 'admin'
-                ? 'bg-[#4F46E5] text-white border-[#4F46E5]'
-                : 'bg-white dark:bg-slate-900 text-[#1E293B] dark:text-slate-200 border-[#E2E8F0] dark:border-slate-700 hover:border-[#4F46E5]'
+                ? 'bg-[#5145E5] text-white border-[#5145E5]'
+                : 'bg-white dark:bg-slate-900 text-[#172033] dark:text-slate-200 border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5]'
             }`}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -182,10 +197,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <button
             type="button"
             onClick={onToggleTheme}
-            className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#64748B] hover:text-[#1E293B] dark:text-slate-300 cursor-pointer"
+            className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B] hover:text-[#172033] dark:text-slate-300 cursor-pointer"
             aria-label="Toggle theme"
           >
-            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#4F46E5]" />}
+            {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-[#5145E5]" />}
           </button>
         </div>
       </header>
@@ -195,12 +210,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Value Summary */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#0EA5A4] uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#06B6D4] uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
               <span>Skill Vector + TF-IDF Cosine + Gemini AI</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#1E293B] dark:text-white leading-tight">
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#172033] dark:text-white leading-tight">
               Accelerate your engineering career with precision matching.
             </h1>
 
@@ -210,14 +225,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
-              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-1">
-                <div className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">3-Signal AI Ranking</div>
+              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-1">
+                <div className="text-xs font-bold text-[#5145E5] dark:text-indigo-400">3-Signal AI Ranking</div>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Combines normalized skill overlap, TF-IDF cosine similarity, and role preferences.
                 </p>
               </div>
-              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-1">
-                <div className="text-xs font-bold text-[#0EA5A4] dark:text-teal-400">Full Lifecycle Tracking</div>
+              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-1">
+                <div className="text-xs font-bold text-[#06B6D4] dark:text-teal-400">Full Lifecycle Tracking</div>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
                   Track status history, interview countdowns, AI resume reviews, and admin updates.
                 </p>
@@ -227,11 +242,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
 
           {/* Right Auth Card */}
           <div className="lg:col-span-6">
-            <div className="bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 rounded-2xl shadow-lg p-6 sm:p-8 space-y-5">
+            <div className="bg-white dark:bg-[#0F1629] border border-[#E7E9F4] dark:border-slate-800 rounded-2xl shadow-lg p-6 sm:p-8 space-y-5">
               {mode !== 'admin' ? (
                 <>
                   {/* Mode Tabs */}
-                  <div className="flex items-center gap-2 p-1 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800">
+                  <div className="flex items-center gap-2 p-1 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => {
@@ -240,8 +255,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       }}
                       className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         mode === 'login'
-                          ? 'bg-white dark:bg-slate-800 text-[#4F46E5] dark:text-white shadow-xs'
-                          : 'text-[#64748B] hover:text-[#1E293B] dark:hover:text-white'
+                          ? 'bg-white dark:bg-slate-800 text-[#5145E5] dark:text-white shadow-xs'
+                          : 'text-[#64748B] hover:text-[#172033] dark:hover:text-white'
                       }`}
                     >
                       Sign In
@@ -254,8 +269,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       }}
                       className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                         mode === 'register'
-                          ? 'bg-white dark:bg-slate-800 text-[#4F46E5] dark:text-white shadow-xs'
-                          : 'text-[#64748B] hover:text-[#1E293B] dark:hover:text-white'
+                          ? 'bg-white dark:bg-slate-800 text-[#5145E5] dark:text-white shadow-xs'
+                          : 'text-[#64748B] hover:text-[#172033] dark:hover:text-white'
                       }`}
                     >
                       Create Account
@@ -286,7 +301,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <form onSubmit={handleCandidateSubmit} className="space-y-4">
                     {mode === 'register' && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                           Full Name
                         </label>
                         <div className="relative">
@@ -297,14 +312,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="e.g. Aarav Sharma"
-                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                           />
                         </div>
                       </div>
                     )}
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                         Email Address
                       </label>
                       <div className="relative">
@@ -315,14 +330,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="you@example.com"
-                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                          className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                         />
                       </div>
                     </div>
 
                     {mode === 'reset' && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                           6-Digit Verification Code
                         </label>
                         <div className="relative">
@@ -333,7 +348,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             value={resetCode}
                             onChange={(e) => setResetCode(e.target.value)}
                             placeholder="Enter 6-digit code"
-                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm font-mono bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                           />
                         </div>
                       </div>
@@ -342,7 +357,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     {mode !== 'forgot' && (
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <label className="text-xs font-semibold text-[#1E293B] dark:text-slate-300">
+                          <label className="text-xs font-semibold text-[#172033] dark:text-slate-300">
                             {mode === 'reset' ? 'New Password' : 'Password'}
                           </label>
                           {mode === 'login' && (
@@ -352,7 +367,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                                 clearFeedback();
                                 setMode('forgot');
                               }}
-                              className="text-xs font-medium text-[#4F46E5] dark:text-indigo-400 hover:underline cursor-pointer"
+                              className="text-xs font-medium text-[#5145E5] dark:text-indigo-400 hover:underline cursor-pointer"
                             >
                               Forgot password?
                             </button>
@@ -367,7 +382,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="Minimum 6 characters"
-                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                            className="w-full pl-9 pr-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                           />
                         </div>
                       </div>
@@ -376,7 +391,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     {mode === 'register' && (
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                             Target Role / Headline
                           </label>
                           <input
@@ -384,11 +399,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             value={headline}
                             onChange={(e) => setHeadline(e.target.value)}
                             placeholder="Full Stack / AI Intern"
-                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                             City / Location
                           </label>
                           <div className="relative">
@@ -397,12 +412,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
                               type="text"
                               value={location}
                               onChange={(e) => setLocation(e.target.value)}
-                              className="w-full pl-8 pr-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                              className="w-full pl-8 pr-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                             />
                           </div>
                         </div>
                         <div className="sm:col-span-2">
-                          <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                             Initial Skills (comma separated)
                           </label>
                           <input
@@ -410,7 +425,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                             value={skillsInput}
                             onChange={(e) => setSkillsInput(e.target.value)}
                             placeholder="React, Python, SQL, Node.js"
-                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                           />
                         </div>
                       </div>
@@ -419,7 +434,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -446,7 +461,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                           clearFeedback();
                           setMode('login');
                         }}
-                        className="w-full text-xs font-semibold text-[#64748B] hover:text-[#1E293B] dark:hover:text-white cursor-pointer"
+                        className="w-full text-xs font-semibold text-[#64748B] hover:text-[#172033] dark:hover:text-white cursor-pointer"
                       >
                         Back to Sign In
                       </button>
@@ -454,14 +469,14 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   </form>
 
                   {/* Demo Candidate Entry */}
-                  <div className="pt-4 border-t border-[#E2E8F0] dark:border-slate-800 space-y-2.5">
+                  <div className="pt-4 border-t border-[#E7E9F4] dark:border-slate-800 space-y-2.5">
                     <button
                       type="button"
                       disabled={loading}
                       onClick={handleDemoCandidate}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#F8FAFC] hover:bg-indigo-50/70 dark:bg-slate-900 dark:hover:bg-slate-800 text-[#1E293B] dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-700 text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#F7F8FF] hover:bg-indigo-50/70 dark:bg-slate-900 dark:hover:bg-slate-800 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-700 text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-[#0EA5A4]" />
+                      <Sparkles className="w-4 h-4 text-[#06B6D4]" />
                       <span>Explore Live Candidate Workspace (Kushagra Aggarwal)</span>
                     </button>
                   </div>
@@ -469,12 +484,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
               ) : (
                 /* Admin Authentication / First-Run Setup */
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 pb-3 border-b border-[#E2E8F0] dark:border-slate-800">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-[#4F46E5] dark:text-indigo-400">
+                  <div className="flex items-center gap-3 pb-3 border-b border-[#E7E9F4] dark:border-slate-800">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-[#5145E5] dark:text-indigo-400">
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <div>
-                      <h2 className="text-base font-extrabold text-[#1E293B] dark:text-white">
+                      <h2 className="text-base font-extrabold text-[#172033] dark:text-white">
                         {adminStatus && !adminStatus.hasAdmin
                           ? 'First-Run Admin Setup'
                           : 'Administrator Sign In'}
@@ -497,7 +512,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   <form onSubmit={handleAdminSubmit} className="space-y-4">
                     {adminStatus && !adminStatus.hasAdmin && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                           Administrator Name
                         </label>
                         <input
@@ -506,13 +521,13 @@ export const AuthView: React.FC<AuthViewProps> = ({
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder="Portal Administrator"
-                          className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                          className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                         />
                       </div>
                     )}
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                         Admin Email
                       </label>
                       <input
@@ -521,12 +536,12 @@ export const AuthView: React.FC<AuthViewProps> = ({
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="admin@careerorbit.ai"
-                        className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                        className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                      <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                         Password
                       </label>
                       <input
@@ -536,13 +551,13 @@ export const AuthView: React.FC<AuthViewProps> = ({
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Minimum 8 characters"
-                        className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                        className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                       />
                     </div>
 
                     {adminStatus && !adminStatus.hasAdmin && adminStatus.hasEnvPasscode && (
                       <div>
-                        <label className="block text-xs font-semibold text-[#1E293B] dark:text-slate-300 mb-1.5">
+                        <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                           Server Setup Passcode (ADMIN_PASSCODE)
                         </label>
                         <input
@@ -551,7 +566,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                           value={adminPasscode}
                           onChange={(e) => setAdminPasscode(e.target.value)}
                           placeholder="Enter configured ADMIN_PASSCODE"
-                          className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+                          className="w-full px-3 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
                         />
                       </div>
                     )}
@@ -559,7 +574,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-2.5 px-4 rounded-xl bg-[#4F46E5] hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       {loading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

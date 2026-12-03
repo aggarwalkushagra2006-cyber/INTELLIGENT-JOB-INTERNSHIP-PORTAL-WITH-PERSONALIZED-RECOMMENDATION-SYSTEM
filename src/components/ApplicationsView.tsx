@@ -23,9 +23,9 @@ interface ApplicationsViewProps {
 }
 
 const STATUS_BADGE_MAP: Record<ApplicationStatus, string> = {
-  Applied: 'bg-indigo-50 text-[#4F46E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
+  Applied: 'bg-indigo-50 text-[#5145E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
   'Under Review': 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-  Shortlisted: 'bg-teal-50 text-[#0EA5A4] border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
+  Shortlisted: 'bg-teal-50 text-[#06B6D4] border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800',
   'Interview Scheduled': 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800',
   Selected: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
   Rejected: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
@@ -71,13 +71,13 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
   return (
     <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E2E8F0] dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E7E9F4] dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-[#4F46E5] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-[#5145E5] flex items-center justify-center">
             <FileCheck2 className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold text-[#1E293B] dark:text-white">My Applications</h1>
+            <h1 className="text-2xl font-extrabold text-[#172033] dark:text-white">My Applications</h1>
             <p className="text-xs sm:text-sm text-[#64748B] dark:text-slate-400">
               Real-time hiring status tracking, audit timeline, and withdrawal controls
             </p>
@@ -86,7 +86,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
 
         <button
           onClick={onBrowseMore}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-indigo-700 cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-indigo-700 cursor-pointer self-start sm:self-auto"
         >
           <Briefcase className="w-4 h-4" />
           <span>Explore Opportunities</span>
@@ -97,15 +97,15 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="saas-card rounded-2xl p-4">
           <div className="text-xs font-semibold text-[#64748B]">Active Applications</div>
-          <div className="text-2xl font-extrabold text-[#1E293B] dark:text-white mt-1 tabular-nums">{counts.total}</div>
+          <div className="text-2xl font-extrabold text-[#172033] dark:text-white mt-1 tabular-nums">{counts.total}</div>
         </div>
         <div className="saas-card rounded-2xl p-4">
           <div className="text-xs font-semibold text-[#64748B]">In Pipeline</div>
-          <div className="text-2xl font-extrabold text-[#4F46E5] mt-1 tabular-nums">{counts.inProgress}</div>
+          <div className="text-2xl font-extrabold text-[#5145E5] mt-1 tabular-nums">{counts.inProgress}</div>
         </div>
         <div className="saas-card rounded-2xl p-4">
           <div className="text-xs font-semibold text-[#64748B]">Interview Scheduled</div>
-          <div className="text-2xl font-extrabold text-[#0EA5A4] mt-1 tabular-nums">{counts.interviews}</div>
+          <div className="text-2xl font-extrabold text-[#06B6D4] mt-1 tabular-nums">{counts.interviews}</div>
         </div>
         <div className="saas-card rounded-2xl p-4">
           <div className="text-xs font-semibold text-[#64748B]">Selected / Offers</div>
@@ -122,7 +122,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by role or company..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:border-[#4F46E5]"
+            className="w-full pl-9 pr-3 py-2 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
           />
         </div>
 
@@ -135,8 +135,8 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#4F46E5] text-white'
-                  : 'bg-[#F8FAFC] dark:bg-slate-800 text-[#64748B] dark:text-slate-300 border border-[#E2E8F0] dark:border-slate-700'
+                  ? 'bg-[#5145E5] text-white'
+                  : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] dark:text-slate-300 border border-[#E7E9F4] dark:border-slate-700'
               }`}
             >
               {st}
@@ -149,10 +149,10 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
       {filteredApplications.length === 0 ? (
         <div className="saas-card rounded-2xl p-12 text-center space-y-3">
           <FileCheck2 className="w-10 h-10 text-[#64748B] mx-auto" />
-          <h3 className="text-base font-bold text-[#1E293B] dark:text-white">No matching applications</h3>
+          <h3 className="text-base font-bold text-[#172033] dark:text-white">No matching applications</h3>
           <button
             onClick={onBrowseMore}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#4F46E5] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#5145E5] cursor-pointer"
           >
             <span>Browse Opportunities</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -169,11 +169,11 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
               <div key={app.id} className="saas-card rounded-2xl p-5 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
-                    <h3 className="text-base font-bold text-[#1E293B] dark:text-white">
+                    <h3 className="text-base font-bold text-[#172033] dark:text-white">
                       {app.opportunityTitle}
                     </h3>
                     <div className="text-xs text-[#64748B] dark:text-slate-400 flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-[#4F46E5] dark:text-indigo-400">{app.company}</span>
+                      <span className="font-bold text-[#5145E5] dark:text-indigo-400">{app.company}</span>
                       <span>·</span>
                       <span className="flex items-center gap-1">
                         <Calendar className="w-3.5 h-3.5" />
@@ -184,7 +184,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                           <span>·</span>
                           <span>{matchedOpp.location}</span>
                           <span>·</span>
-                          <span className="font-mono font-semibold text-[#1E293B] dark:text-slate-200">
+                          <span className="font-mono font-semibold text-[#172033] dark:text-slate-200">
                             {matchedOpp.compensation.amount}
                           </span>
                         </>
@@ -234,11 +234,11 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                 </div>
 
                 {/* Document & Actions Bar */}
-                <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-3 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-[#64748B]">
-                    <FileText className="w-4 h-4 text-[#4F46E5] shrink-0" />
+                    <FileText className="w-4 h-4 text-[#5145E5] shrink-0" />
                     <span>Resume:</span>
-                    <span className="font-mono font-semibold text-[#1E293B] dark:text-slate-200">
+                    <span className="font-mono font-semibold text-[#172033] dark:text-slate-200">
                       {app.resumeName}
                     </span>
                   </div>
@@ -246,7 +246,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => setExpandedHistoryId(isExpanded ? null : app.id)}
-                      className="text-xs font-semibold text-[#64748B] hover:text-[#1E293B] dark:hover:text-white flex items-center gap-1 cursor-pointer"
+                      className="text-xs font-semibold text-[#64748B] hover:text-[#172033] dark:hover:text-white flex items-center gap-1 cursor-pointer"
                     >
                       <Clock className="w-3.5 h-3.5" />
                       <span>History ({app.history?.length || 1})</span>
@@ -256,7 +256,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     {matchedOpp && onViewDetails && (
                       <button
                         onClick={() => onViewDetails(matchedOpp)}
-                        className="text-xs font-semibold text-[#4F46E5] dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-semibold text-[#5145E5] dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
                       >
                         <span>View Role</span>
                         <ExternalLink className="w-3 h-3" />
@@ -276,7 +276,7 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     {app.history.map((h) => (
                       <div key={h.id} className="text-xs">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-[#1E293B] dark:text-white">{h.status}</span>
+                          <span className="font-bold text-[#172033] dark:text-white">{h.status}</span>
                           <span className="text-[11px] text-[#64748B]">
                             {new Date(h.changedAt).toLocaleString()}
                           </span>

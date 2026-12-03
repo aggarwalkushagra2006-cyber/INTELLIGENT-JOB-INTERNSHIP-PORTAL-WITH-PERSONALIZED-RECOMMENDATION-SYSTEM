@@ -78,7 +78,7 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
             ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border-rose-300 dark:border-rose-800 animate-pulse'
             : isWarning
             ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-800'
-            : 'bg-indigo-50/70 text-[#4F46E5] dark:bg-blue-950/70 dark:text-blue-300 border-[#E2E8F0] dark:border-blue-800'
+            : 'bg-indigo-50/70 text-[#5145E5] dark:bg-blue-950/70 dark:text-blue-300 border-[#E7E9F4] dark:border-blue-800'
         }`}
       >
         <Clock className="w-3 h-3 shrink-0" />
@@ -92,10 +92,10 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
     return (
       <div className="flex items-center gap-1.5 text-xs">
         <div className="flex items-center gap-1 text-[#64748B] dark:text-slate-400 font-medium">
-          <Clock className="w-3 h-3 text-[#4F46E5] dark:text-blue-400" />
+          <Clock className="w-3 h-3 text-[#5145E5] dark:text-blue-400" />
           <span>Starts in:</span>
         </div>
-        <span className="font-mono font-bold text-[#1E293B] dark:text-white bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-[#E2E8F0] dark:border-slate-700 shadow-2xs">
+        <span className="font-mono font-bold text-[#172033] dark:text-white bg-white dark:bg-slate-800 px-2 py-0.5 rounded-md border border-[#E7E9F4] dark:border-slate-700 shadow-2xs">
           {countdown.formattedString}
         </span>
       </div>
@@ -115,7 +115,7 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
           ? 'bg-rose-50/60 dark:bg-rose-950/20 border-rose-200/90 dark:border-rose-900/50'
           : isWarning
           ? 'bg-amber-50/50 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-900/50'
-          : 'bg-indigo-50/70 dark:bg-blue-950/20 border-[#E2E8F0] dark:border-blue-900/40'
+          : 'bg-indigo-50/70 dark:bg-blue-950/20 border-[#E7E9F4] dark:border-blue-900/40'
       }`}
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -128,7 +128,7 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
                 ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-600 dark:text-rose-400 animate-pulse'
                 : isWarning
                 ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400'
-                : 'bg-[#E2E8F0] dark:bg-blue-900/60 text-[#4F46E5] dark:text-blue-400'
+                : 'bg-[#E7E9F4] dark:bg-blue-900/60 text-[#5145E5] dark:text-blue-400'
             }`}
           >
             {isCritical ? <Flame className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
@@ -136,7 +136,7 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
 
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-bold text-[#1E293B] dark:text-white">
+              <span className="text-xs font-bold text-[#172033] dark:text-white">
                 Countdown to Interview
               </span>
               {isCritical && (
@@ -160,8 +160,8 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
           {/* Days */}
           {countdown.days > 0 && (
             <>
-              <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E2E8F0] dark:border-slate-800 shadow-2xs min-w-[42px]">
-                <span className="text-sm font-bold font-mono text-[#1E293B] dark:text-white leading-tight">
+              <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E7E9F4] dark:border-slate-800 shadow-2xs min-w-[42px]">
+                <span className="text-sm font-bold font-mono text-[#172033] dark:text-white leading-tight">
                   {pad(countdown.days)}
                 </span>
                 <span className="text-[9px] font-semibold text-[#64748B] uppercase tracking-wider">
@@ -173,8 +173,8 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
           )}
 
           {/* Hours */}
-          <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E2E8F0] dark:border-slate-800 shadow-2xs min-w-[42px]">
-            <span className="text-sm font-bold font-mono text-[#1E293B] dark:text-white leading-tight">
+          <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E7E9F4] dark:border-slate-800 shadow-2xs min-w-[42px]">
+            <span className="text-sm font-bold font-mono text-[#172033] dark:text-white leading-tight">
               {pad(countdown.hours)}
             </span>
             <span className="text-[9px] font-semibold text-[#64748B] uppercase tracking-wider">
@@ -185,8 +185,8 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
           <span className="text-xs font-bold text-[#64748B] font-mono">:</span>
 
           {/* Minutes */}
-          <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E2E8F0] dark:border-slate-800 shadow-2xs min-w-[42px]">
-            <span className="text-sm font-bold font-mono text-[#1E293B] dark:text-white leading-tight">
+          <div className="flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border border-[#E7E9F4] dark:border-slate-800 shadow-2xs min-w-[42px]">
+            <span className="text-sm font-bold font-mono text-[#172033] dark:text-white leading-tight">
               {pad(countdown.minutes)}
             </span>
             <span className="text-[9px] font-semibold text-[#64748B] uppercase tracking-wider">
@@ -201,14 +201,14 @@ export const InterviewCountdownTimer: React.FC<InterviewCountdownTimerProps> = (
             className={`flex flex-col items-center bg-white dark:bg-slate-900 px-2.5 py-1 rounded-xl border shadow-2xs min-w-[42px] ${
               isCritical
                 ? 'border-rose-400 dark:border-rose-700 text-rose-600 dark:text-rose-400'
-                : 'border-[#E2E8F0] dark:border-slate-800'
+                : 'border-[#E7E9F4] dark:border-slate-800'
             }`}
           >
             <span
               className={`text-sm font-bold font-mono leading-tight ${
                 isCritical
                   ? 'text-rose-600 dark:text-rose-400'
-                  : 'text-[#4F46E5] dark:text-blue-400'
+                  : 'text-[#5145E5] dark:text-blue-400'
               }`}
             >
               {pad(countdown.seconds)}

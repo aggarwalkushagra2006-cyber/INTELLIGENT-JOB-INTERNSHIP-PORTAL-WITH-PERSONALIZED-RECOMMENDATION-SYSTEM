@@ -166,7 +166,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
       opportunityTitle: newRole,
       company: newCompany,
       companyLogoText: newCompany.slice(0, 2).toUpperCase(),
-      companyColor: '#4F46E5',
+      companyColor: '#5145E5',
       roundName: `${newRoundType}: In-Depth Technical & Coding Screening`,
       roundType: newRoundType,
       status: 'Scheduled',
@@ -210,22 +210,22 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl bg-white dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-slate-800 shadow-2xl overflow-hidden text-[#1E293B] dark:text-slate-100"
+        className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-3xl bg-white dark:bg-[#0F1629] border border-[#E7E9F4] dark:border-slate-800 shadow-2xl overflow-hidden text-[#172033] dark:text-slate-100"
         role="dialog"
         aria-modal="true"
       >
         {/* MODAL HEADER */}
-        <div className="flex items-center justify-between px-6 py-4.5 border-b border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#0B1222]">
+        <div className="flex items-center justify-between px-6 py-4.5 border-b border-[#E7E9F4] dark:border-slate-800 bg-white dark:bg-[#0B1222]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E2E8F0] dark:border-blue-800 flex items-center justify-center text-[#4F46E5] dark:text-blue-400 shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50/70 dark:bg-blue-950/60 border border-[#E7E9F4] dark:border-blue-800 flex items-center justify-center text-[#5145E5] dark:text-blue-400 shrink-0 shadow-xs">
               <Calendar className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-bold text-[#1E293B] dark:text-white tracking-tight">
+                <h2 className="text-lg sm:text-xl font-bold text-[#172033] dark:text-white tracking-tight">
                   Interview Scheduler
                 </h2>
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50/70 text-[#4F46E5] dark:bg-blue-900/60 dark:text-blue-300 border border-[#E2E8F0] dark:border-blue-800">
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50/70 text-[#5145E5] dark:bg-blue-900/60 dark:text-blue-300 border border-[#E7E9F4] dark:border-blue-800">
                   Live Sync
                 </span>
               </div>
@@ -238,7 +238,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="p-2 rounded-xl text-[#64748B] hover:text-[#1E293B] dark:hover:text-slate-200 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-2 rounded-xl text-[#64748B] hover:text-[#172033] dark:hover:text-slate-200 hover:bg-[#F7F8FF] dark:hover:bg-slate-800 transition-colors cursor-pointer"
               aria-label="Close modal"
             >
               <X className="w-5 h-5" />
@@ -263,14 +263,14 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
         )}
 
         {/* TOP TAB CONTROLS */}
-        <div className="px-6 pt-3 pb-2 bg-[#F8FAFC] dark:bg-slate-900/60 border-b border-[#E2E8F0] dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
+        <div className="px-6 pt-3 pb-2 bg-[#F7F8FF] dark:bg-slate-900/60 border-b border-[#E7E9F4] dark:border-slate-800 flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab('manage')}
               className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'manage'
-                  ? 'bg-white dark:bg-slate-800 text-[#4F46E5] dark:text-blue-400 shadow-xs border border-[#E2E8F0] dark:border-slate-700'
-                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-800 text-[#5145E5] dark:text-blue-400 shadow-xs border border-[#E7E9F4] dark:border-slate-700'
+                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#172033] dark:hover:text-white'
               }`}
             >
               My Interviews & Pending Slots ({interviews.length})
@@ -279,11 +279,11 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
               onClick={() => setActiveTab('book_new')}
               className={`px-4 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'book_new'
-                  ? 'bg-white dark:bg-slate-800 text-[#4F46E5] dark:text-blue-400 shadow-xs border border-[#E2E8F0] dark:border-slate-700'
-                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#1E293B] dark:hover:text-white'
+                  ? 'bg-white dark:bg-slate-800 text-[#5145E5] dark:text-blue-400 shadow-xs border border-[#E7E9F4] dark:border-slate-700'
+                  : 'text-[#64748B] dark:text-slate-400 hover:text-[#172033] dark:hover:text-white'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+              <Sparkles className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
               <span>Schedule New Mock / Interview</span>
             </button>
           </div>
@@ -320,20 +320,20 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                         }}
                         className={`p-3.5 rounded-2xl border transition-all cursor-pointer text-left ${
                           isSelected
-                            ? 'bg-indigo-50/70 dark:bg-blue-950/40 border-[#4F46E5] ring-2 ring-blue-500/10 shadow-xs'
-                            : 'bg-white dark:bg-slate-900/80 border-[#E2E8F0] dark:border-slate-800 hover:border-[#4F46E5] dark:hover:border-slate-700'
+                            ? 'bg-indigo-50/70 dark:bg-blue-950/40 border-[#5145E5] ring-2 ring-blue-500/10 shadow-xs'
+                            : 'bg-white dark:bg-slate-900/80 border-[#E7E9F4] dark:border-slate-800 hover:border-[#5145E5] dark:hover:border-slate-700'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div
                               className="w-8 h-8 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0 shadow-xs"
-                              style={{ backgroundColor: item.companyColor || '#4F46E5' }}
+                              style={{ backgroundColor: item.companyColor || '#5145E5' }}
                             >
                               {item.companyLogoText}
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-xs font-bold text-[#1E293B] dark:text-white truncate">
+                              <h4 className="text-xs font-bold text-[#172033] dark:text-white truncate">
                                 {item.company}
                               </h4>
                               <p className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
@@ -356,8 +356,8 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                           </div>
                         </div>
 
-                        <div className="mt-2.5 pt-2 border-t border-[#E2E8F0] dark:border-slate-800/80 flex items-center justify-between text-[11px]">
-                          <span className="font-medium text-[#1E293B] dark:text-slate-300 truncate">
+                        <div className="mt-2.5 pt-2 border-t border-[#E7E9F4] dark:border-slate-800/80 flex items-center justify-between text-[11px]">
+                          <span className="font-medium text-[#172033] dark:text-slate-300 truncate">
                             {item.roundName.split(':')[0]}
                           </span>
                           <span className="text-[#64748B] dark:text-slate-400 shrink-0">
@@ -370,9 +370,9 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                 </div>
 
                 {/* Quick Hint Card */}
-                <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-slate-900/60 border border-[#E2E8F0] dark:border-slate-800 space-y-1.5 shadow-xs">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#1E293B] dark:text-slate-200">
-                    <Info className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                <div className="p-4 rounded-2xl bg-[#F7F8FF] dark:bg-slate-900/60 border border-[#E7E9F4] dark:border-slate-800 space-y-1.5 shadow-xs">
+                  <div className="flex items-center gap-2 text-xs font-bold text-[#172033] dark:text-slate-200">
+                    <Info className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                     <span>How slot confirmation works</span>
                   </div>
                   <p className="text-[11px] text-[#64748B] dark:text-slate-400 leading-relaxed">
@@ -386,13 +386,13 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                 {currentInterview && (
                   <>
                     {/* Selected Interview Summary Header */}
-                    <div className="p-4.5 rounded-2xl bg-indigo-50/70 dark:from-slate-900 dark:via-[#0F1D38] dark:to-slate-900 border border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+                    <div className="p-4.5 rounded-2xl bg-indigo-50/70 dark:from-slate-900 dark:via-[#0F1D38] dark:to-slate-900 border border-[#E7E9F4] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
                       <div className="space-y-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#4F46E5] text-white shadow-xs">
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#5145E5] text-white shadow-xs">
                             {currentInterview.roundType}
                           </span>
-                          <span className="text-xs font-bold text-[#1E293B] dark:text-white">
+                          <span className="text-xs font-bold text-[#172033] dark:text-white">
                             {currentInterview.company}
                           </span>
                           <span className="text-[#64748B]">•</span>
@@ -401,13 +401,13 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                           </span>
                         </div>
 
-                        <h3 className="text-base font-extrabold text-[#1E293B] dark:text-white">
+                        <h3 className="text-base font-extrabold text-[#172033] dark:text-white">
                           {currentInterview.roundName}
                         </h3>
 
                         <div className="flex items-center gap-3 text-xs text-[#64748B] dark:text-slate-300 pt-0.5">
                           <span className="flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                            <User className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                             {currentInterview.interviewer.name} ({currentInterview.interviewer.role})
                           </span>
                           <span>•</span>
@@ -445,11 +445,11 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
 
                     {/* INTERACTIVE TIME SLOT PICKER (When pending slot OR rescheduling) */}
                     {(currentInterview.status === 'Pending Slot' || isRescheduling) ? (
-                      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-[#E2E8F0] dark:border-slate-800">
+                      <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-[#E7E9F4] dark:border-slate-800">
                           <div>
-                            <h4 className="text-sm font-bold text-[#1E293B] dark:text-white flex items-center gap-1.5">
-                              <Calendar className="w-4 h-4 text-[#4F46E5] dark:text-blue-400" />
+                            <h4 className="text-sm font-bold text-[#172033] dark:text-white flex items-center gap-1.5">
+                              <Calendar className="w-4 h-4 text-[#5145E5] dark:text-blue-400" />
                               <span>Select Your Preferred Time Slot</span>
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -571,7 +571,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                             onClick={handleConfirmSelectedSlot}
                             className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                               selectedSlotId
-                                ? 'bg-[#4F46E5] hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
+                                ? 'bg-[#5145E5] hover:bg-blue-700 text-white shadow-md hover:shadow-lg'
                                 : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                             }`}
                           >
@@ -588,10 +588,10 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                           variant="detailed"
                         />
 
-                        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-4">
-                        <div className="flex items-center justify-between pb-3 border-b border-[#E2E8F0] dark:border-slate-800">
+                        <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-[#E7E9F4] dark:border-slate-800">
                           <div>
-                            <div className="text-xs font-bold text-[#1E293B] dark:text-white flex items-center gap-1.5">
+                            <div className="text-xs font-bold text-[#172033] dark:text-white flex items-center gap-1.5">
                               <Video className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                               <span>Live Meeting Room & Video Bridge</span>
                             </div>
@@ -603,7 +603,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setIsRescheduling(true)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1E293B] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 transition-colors cursor-pointer flex items-center gap-1"
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#172033] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 transition-colors cursor-pointer flex items-center gap-1"
                             >
                               <RefreshCw className="w-3.5 h-3.5" />
                               <span>Change Slot</span>
@@ -612,12 +612,12 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                         </div>
 
                         {/* Meeting Link Box */}
-                        <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-slate-950/60 border border-[#E2E8F0] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="p-3.5 rounded-xl bg-[#F7F8FF] dark:bg-slate-950/60 border border-[#E7E9F4] dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="min-w-0">
                             <span className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider block">
                               Meeting URL
                             </span>
-                            <div className="font-mono text-xs font-bold text-[#4F46E5] dark:text-blue-400 truncate">
+                            <div className="font-mono text-xs font-bold text-[#5145E5] dark:text-blue-400 truncate">
                               {currentInterview.meetingLink}
                             </div>
                           </div>
@@ -625,7 +625,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               onClick={() => handleCopyLink(currentInterview.meetingLink)}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1E293B] dark:text-slate-300 bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 hover:bg-[#F8FAFC] transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
+                              className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#172033] dark:text-slate-300 bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 hover:bg-[#F7F8FF] transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
                             >
                               {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                               <span>{copiedLink ? 'Copied' : 'Copy'}</span>
@@ -649,7 +649,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                             href={generateGoogleCalendarUrl(currentInterview)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#4F46E5] dark:text-blue-300 bg-indigo-50/70 hover:bg-[#E2E8F0] dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-[#E2E8F0] dark:border-blue-800 transition-colors cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#5145E5] dark:text-blue-300 bg-indigo-50/70 hover:bg-[#E7E9F4] dark:bg-blue-950/60 dark:hover:bg-blue-900/60 border border-[#E7E9F4] dark:border-blue-800 transition-colors cursor-pointer shadow-xs"
                           >
                             <CalendarPlus className="w-3.5 h-3.5" />
                             <span>Add to Google Calendar</span>
@@ -657,7 +657,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
 
                           <button
                             onClick={() => downloadIcsCalendar(currentInterview)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#1E293B] dark:text-slate-300 bg-[#F8FAFC] hover:bg-[#F8FAFC] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#E2E8F0] dark:border-slate-700 transition-colors cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#172033] dark:text-slate-300 bg-[#F7F8FF] hover:bg-[#F7F8FF] dark:bg-slate-800 dark:hover:bg-slate-700 border border-[#E7E9F4] dark:border-slate-700 transition-colors cursor-pointer shadow-xs"
                           >
                             <Calendar className="w-3.5 h-3.5" />
                             <span>Download .ICS Invite</span>
@@ -685,7 +685,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
             /* TAB 2: SCHEDULE NEW INTERVIEW / MOCK FORM */
             <form onSubmit={handleCreateNewInterview} className="max-w-2xl mx-auto space-y-5">
               <div className="text-center space-y-1">
-                <h3 className="text-lg font-bold text-[#1E293B] dark:text-white">
+                <h3 className="text-lg font-bold text-[#172033] dark:text-white">
                   Schedule an Upcoming Interview or AI Mock
                 </h3>
                 <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -693,10 +693,10 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-800 shadow-xs space-y-4">
+              <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 shadow-xs space-y-4">
                 
                 <div>
-                  <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                     Company / Platform
                   </label>
                   <input
@@ -705,12 +705,12 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                     value={newCompany}
                     onChange={(e) => setNewCompany(e.target.value)}
                     placeholder="e.g. Razorpay, Swiggy, Cred, Google"
-                    className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                  <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                     Target Role / Position
                   </label>
                   <input
@@ -719,19 +719,19 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                     value={newRole}
                     onChange={(e) => setNewRole(e.target.value)}
                     placeholder="e.g. Full Stack Engineer, ML Intern"
-                    className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                    className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                       Round Type
                     </label>
                     <select
                       value={newRoundType}
                       onChange={(e) => setNewRoundType(e.target.value as any)}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                     >
                       <option value="Technical">Technical Coding / DSA</option>
                       <option value="System Design">System Design & Architecture</option>
@@ -742,7 +742,7 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                       Interviewer Name
                     </label>
                     <input
@@ -750,14 +750,14 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                       value={newInterviewerName}
                       onChange={(e) => setNewInterviewerName(e.target.value)}
                       placeholder="e.g. Staff Engineer, Hiring Manager"
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                       Interview Date
                     </label>
                     <input
@@ -765,18 +765,18 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                       required
                       value={newSelectedDate}
                       onChange={(e) => setNewSelectedDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-[#1E293B] dark:text-slate-300 mb-1">
+                    <label className="block text-xs font-bold text-[#172033] dark:text-slate-300 mb-1">
                       Time Slot (IST)
                     </label>
                     <select
                       value={newSelectedTime}
                       onChange={(e) => setNewSelectedTime(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F8FAFC] dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 text-[#1E293B] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]"
+                      className="w-full px-3.5 py-2.5 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#5145E5]"
                     >
                       <option value="10:00 AM - 10:45 AM IST">10:00 AM - 10:45 AM IST (Morning)</option>
                       <option value="11:30 AM - 12:15 PM IST">11:30 AM - 12:15 PM IST (Morning)</option>
@@ -788,18 +788,18 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-[#E2E8F0] dark:border-slate-800 flex justify-end gap-3">
+                <div className="pt-3 border-t border-[#E7E9F4] dark:border-slate-800 flex justify-end gap-3">
                   <button
                     type="button"
                     onClick={() => setActiveTab('manage')}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#64748B] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#64748B] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
 
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#4F46E5] hover:bg-blue-700 transition-all shadow-xs cursor-pointer flex items-center gap-2"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-blue-700 transition-all shadow-xs cursor-pointer flex items-center gap-2"
                   >
                     <CalendarPlus className="w-4 h-4" />
                     <span>Confirm & Schedule Interview</span>
@@ -811,8 +811,8 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
               {/* LIVE CONTEXT-AWARE ADVICE PREVIEW FOR TARGET ROLE & COMPANY */}
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-bold text-[#1E293B] dark:text-slate-300 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-[#4F46E5] dark:text-blue-400" />
+                  <span className="text-xs font-bold text-[#172033] dark:text-slate-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#5145E5] dark:text-blue-400" />
                     <span>Live Context-Aware Advice Preview ({newCompany || 'Target Company'})</span>
                   </span>
                   <span className="text-[11px] text-[#64748B] dark:text-slate-400">Auto-tailored as you type</span>
@@ -830,14 +830,14 @@ export const InterviewSchedulerModal: React.FC<InterviewSchedulerModalProps> = (
         </div>
 
         {/* MODAL FOOTER */}
-        <div className="px-6 py-3.5 border-t border-[#E2E8F0] dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0B1222] flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400">
+        <div className="px-6 py-3.5 border-t border-[#E7E9F4] dark:border-slate-800 bg-[#F7F8FF] dark:bg-[#0B1222] flex items-center justify-between text-xs text-[#64748B] dark:text-slate-400">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span>Google Calendar & Meet Integration Active</span>
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-xl text-xs font-bold text-[#1E293B] dark:text-slate-300 bg-white dark:bg-slate-800 border border-[#E2E8F0] dark:border-slate-700 hover:bg-[#F8FAFC] transition-colors cursor-pointer shadow-xs"
+            className="px-4 py-1.5 rounded-xl text-xs font-bold text-[#172033] dark:text-slate-300 bg-white dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 hover:bg-[#F7F8FF] transition-colors cursor-pointer shadow-xs"
           >
             Done
           </button>
