@@ -14,6 +14,7 @@ import {
   AlertCircle,
   Loader2,
   MapPin,
+  Building2,
 } from 'lucide-react';
 import { authApi, ApiError } from '../services/api';
 import type { AuthUser } from '../types';
@@ -33,10 +34,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
   initialMode = 'login',
   onBackToLanding,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset' | 'admin'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'recruiter-register' | 'forgot' | 'reset' | 'admin'>(initialMode);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  // Recruiter company fields
+  const [companyName, setCompanyName] = useState('');
+  const [companyIndustry, setCompanyIndustry] = useState('Software & AI');
+  const [companyWebsite, setCompanyWebsite] = useState('');
+  const [recruiterTitle, setRecruiterTitle] = useState('Technical Recruiter');
 
   // Form fields
   const [name, setName] = useState('');
@@ -91,6 +98,18 @@ export const AuthView: React.FC<AuthViewProps> = ({
           skills,
         });
         onAuthenticated(res.user);
+      } else if (mode === 'recruiter-register') {
+        const res = await authApi.recruiterRegister({
+          name,
+          email,
+          password,
+          companyName,
+          industry: companyIndustry,
+          headquarters: location,
+          website: companyWebsite || undefined,
+          jobTitle: recruiterTitle,
+        });
+        onAuthenticated(res.user);
       } else if (mode === 'forgot') {
         const res = await authApi.forgotPassword(email);
         setInfoMsg(res.message);
@@ -121,6 +140,19 @@ export const AuthView: React.FC<AuthViewProps> = ({
       onAuthenticated(res.user);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to launch demo session.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDemoRecruiter = async () => {
+    clearFeedback();
+    setLoading(true);
+    try {
+      const res = await authApi.demoRecruiter();
+      onAuthenticated(res.user);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to launch recruiter demo session.');
     } finally {
       setLoading(false);
     }
@@ -246,7 +278,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
               {mode !== 'admin' ? (
                 <>
                   {/* Mode Tabs */}
-                  <div className="flex items-center gap-2 p-1 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800">
+                  <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800">
                     <button
                       type="button"
                       onClick={() => {
@@ -273,7 +305,21 @@ export const AuthView: React.FC<AuthViewProps> = ({
                           : 'text-[#64748B] hover:text-[#172033] dark:hover:text-white'
                       }`}
                     >
-                      Create Account
+                      Candidate
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearFeedback();
+                        setMode('recruiter-register');
+                      }}
+                      className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        mode === 'recruiter-register'
+                          ? 'bg-white dark:bg-slate-800 text-[#5145E5] dark:text-white shadow-xs'
+                          : 'text-[#64748B] hover:text-[#172033] dark:hover:text-white'
+                      }`}
+                    >
+                      Recruiter
                     </button>
                   </div>
 
@@ -299,7 +345,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                   )}
 
                   <form onSubmit={handleCandidateSubmit} className="space-y-4">
-                    {mode === 'register' && (
+                    {(mode === 'register' || mode === 'recruiter-register') && (
                       <div>
                         <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
                           Full Name
@@ -431,6 +477,69 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       </div>
                     )}
 
+                    {mode === 'recruiter-register' && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
+                            Company Name *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={companyName}
+                            onChange={(e) => setCompanyName(e.target.value)}
+                            placeholder="e.g., Acme Cloud Labs"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
+                            Industry
+                          </label>
+                          <input
+                            type="text"
+                            value={companyIndustry}
+                            onChange={(e) => setCompanyIndustry(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
+                            Headquarters
+                          </label>
+                          <input
+                            type="text"
+                            value={location}
+                            onChange={(e) => setLocation(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
+                            Your Role / Title
+                          </label>
+                          <input
+                            type="text"
+                            value={recruiterTitle}
+                            onChange={(e) => setRecruiterTitle(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-[#172033] dark:text-slate-300 mb-1.5">
+                            Company Website (optional)
+                          </label>
+                          <input
+                            type="url"
+                            value={companyWebsite}
+                            onChange={(e) => setCompanyWebsite(e.target.value)}
+                            placeholder="https://company.com"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     <button
                       type="submit"
                       disabled={loading}
@@ -445,6 +554,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
                               ? 'Sign In to Portal'
                               : mode === 'register'
                               ? 'Create Candidate Account'
+                              : mode === 'recruiter-register'
+                              ? 'Register Company & Recruiter'
                               : mode === 'forgot'
                               ? 'Send Reset Code'
                               : 'Update Password'}
@@ -468,8 +579,8 @@ export const AuthView: React.FC<AuthViewProps> = ({
                     )}
                   </form>
 
-                  {/* Demo Candidate Entry */}
-                  <div className="pt-4 border-t border-[#E7E9F4] dark:border-slate-800 space-y-2.5">
+                  {/* Quick Demo Workspaces */}
+                  <div className="pt-4 border-t border-[#E7E9F4] dark:border-slate-800 space-y-2">
                     <button
                       type="button"
                       disabled={loading}
@@ -477,7 +588,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       className="w-full py-2.5 px-4 rounded-xl bg-[#F7F8FF] hover:bg-indigo-50/70 dark:bg-slate-900 dark:hover:bg-slate-800 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-700 text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4 text-[#06B6D4]" />
-                      <span>Explore Live Candidate Workspace (Kushagra Aggarwal)</span>
+                      <span>Demo Candidate Workspace (Kushagra Aggarwal)</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={handleDemoRecruiter}
+                      className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#F7F8FF] dark:bg-slate-900 dark:hover:bg-slate-800 text-[#5145E5] dark:text-indigo-300 border border-[#E7E9F4] dark:border-slate-700 text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <Building2 className="w-4 h-4 text-[#5145E5]" />
+                      <span>Demo Recruiter Workspace (Razorpay)</span>
                     </button>
                   </div>
                 </>

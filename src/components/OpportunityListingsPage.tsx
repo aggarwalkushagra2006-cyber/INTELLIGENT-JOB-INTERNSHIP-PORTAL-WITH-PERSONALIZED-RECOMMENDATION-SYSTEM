@@ -5,9 +5,15 @@ import {
   GraduationCap,
   SlidersHorizontal,
   RotateCcw,
+  MapPin,
 } from 'lucide-react';
 import type { CandidateProfile, Opportunity, RecommendationBreakdown } from '../types';
 import { calculateSkillMatch } from '../utils/recommendationEngine';
+import {
+  extractStateFromLocation,
+  isRemoteLocation,
+  REMOTE_STATE_LABEL,
+} from '../utils/locationStates';
 import { OpportunityCard } from './OpportunityCard';
 
 interface OpportunityListingsPageProps {
@@ -38,7 +44,9 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
   onToggleSave,
 }) => {
   const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [stateFilter, setStateFilter] = useState('All');
   const [locationFilter, setLocationFilter] = useState('All');
+  const [includeRemoteWithState, setIncludeRemoteWithState] = useState(false);
   const [workModeFilter, setWorkModeFilter] = useState('All');
   const [experienceFilter, setExperienceFilter] = useState('All');
   const [categoryFilter, setCategoryFilter] = useState('All');
@@ -57,11 +65,29 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
     [recommendations]
   );
 
+  const stateOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    typedOpportunities.forEach((o) => {
+      const st = extractStateFromLocation(o.location);
+      counts.set(st, (counts.get(st) || 0) + 1);
+    });
+    const sorted = Array.from(counts.entries()).sort((a, b) => {
+      if (a[0] === REMOTE_STATE_LABEL) return 1;
+      if (b[0] === REMOTE_STATE_LABEL) return -1;
+      return a[0].localeCompare(b[0]);
+    });
+    return sorted.map(([state, count]) => ({ state, count }));
+  }, [typedOpportunities]);
+
   const uniqueLocations = useMemo(() => {
     const locs = new Set<string>(['All']);
-    typedOpportunities.forEach((o) => locs.add(o.location));
+    typedOpportunities.forEach((o) => {
+      if (stateFilter === 'All' || extractStateFromLocation(o.location) === stateFilter) {
+        locs.add(o.location);
+      }
+    });
     return Array.from(locs);
-  }, [typedOpportunities]);
+  }, [typedOpportunities, stateFilter]);
 
   const uniqueCategories = useMemo(() => {
     const cats = new Set<string>(['All']);
@@ -77,9 +103,20 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
           const hit =
             opp.title.toLowerCase().includes(q) ||
             opp.company.toLowerCase().includes(q) ||
+            opp.location.toLowerCase().includes(q) ||
+            extractStateFromLocation(opp.location).toLowerCase().includes(q) ||
             opp.requiredSkills.some((s) => s.toLowerCase().includes(q)) ||
             opp.description.toLowerCase().includes(q);
           if (!hit) return false;
+        }
+        if (stateFilter !== 'All') {
+          const oppState = extractStateFromLocation(opp.location);
+          const matchesState = oppState === stateFilter;
+          const matchesRemoteBonus =
+            includeRemoteWithState &&
+            stateFilter !== REMOTE_STATE_LABEL &&
+            isRemoteLocation(opp.location, opp.workMode);
+          if (!matchesState && !matchesRemoteBonus) return false;
         }
         if (locationFilter !== 'All' && opp.location !== locationFilter) return false;
         if (workModeFilter !== 'All' && opp.workMode !== workModeFilter) return false;
@@ -113,6 +150,8 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
   }, [
     typedOpportunities,
     searchQuery,
+    stateFilter,
+    includeRemoteWithState,
     locationFilter,
     workModeFilter,
     experienceFilter,
@@ -131,7 +170,9 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
 
   const resetFilters = () => {
     setSearchQuery('');
+    setStateFilter('All');
     setLocationFilter('All');
+    setIncludeRemoteWithState(false);
     setWorkModeFilter('All');
     setExperienceFilter('All');
     setCategoryFilter('All');
@@ -183,7 +224,7 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
       {/* Filters Toolbar */}
       <div className="saas-card rounded-2xl p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-5 relative">
+          <div className="md:col-span-4 relative">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
@@ -192,12 +233,12 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
                 setSearchQuery(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder={`Search ${mode === 'job' ? 'job title' : 'internship'}, company, or skills...`}
+              placeholder={`Search ${mode === 'job' ? 'job title' : 'internship'}, company, state, or skills...`}
               className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
             />
           </div>
 
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <input
               type="text"
               value={skillFilter}
@@ -205,20 +246,27 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
                 setSkillFilter(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder="Filter by skill (e.g. Python, React)"
+              placeholder="Skill (e.g. React)"
               className="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
             />
           </div>
 
-          <div className="md:col-span-2">
+          <div className="md:col-span-2 relative">
+            <MapPin className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#5145E5] pointer-events-none" />
             <select
-              value={locationFilter}
-              onChange={(e) => setLocationFilter(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+              aria-label="Filter by state"
+              value={stateFilter}
+              onChange={(e) => {
+                setStateFilter(e.target.value);
+                setLocationFilter('All');
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="w-full pl-8 pr-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
             >
-              {uniqueLocations.map((loc) => (
-                <option key={loc} value={loc}>
-                  {loc === 'All' ? 'All Locations' : loc}
+              <option value="All">All States ({typedOpportunities.length})</option>
+              {stateOptions.map(({ state, count }) => (
+                <option key={state} value={state}>
+                  {state} ({count})
                 </option>
               ))}
             </select>
@@ -226,8 +274,34 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
 
           <div className="md:col-span-2">
             <select
+              aria-label="Filter by city or location"
+              value={locationFilter}
+              onChange={(e) => {
+                setLocationFilter(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              className="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+            >
+              {uniqueLocations.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc === 'All'
+                    ? stateFilter === 'All'
+                      ? 'All Cities'
+                      : `All in ${stateFilter}`
+                    : loc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <select
+              aria-label="Filter by work mode"
               value={workModeFilter}
-              onChange={(e) => setWorkModeFilter(e.target.value)}
+              onChange={(e) => {
+                setWorkModeFilter(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
               className="w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
             >
               <option value="All">All Work Modes</option>
@@ -289,6 +363,21 @@ export const OpportunityListingsPage: React.FC<OpportunityListingsPageProps> = (
                 </>
               )}
             </select>
+
+            {stateFilter !== 'All' && stateFilter !== REMOTE_STATE_LABEL && (
+              <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#172033] dark:text-slate-200 cursor-pointer pl-1">
+                <input
+                  type="checkbox"
+                  checked={includeRemoteWithState}
+                  onChange={(e) => {
+                    setIncludeRemoteWithState(e.target.checked);
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className="rounded border-slate-300 text-[#5145E5] focus:ring-[#5145E5]"
+                />
+                <span>Also include Remote (All India)</span>
+              </label>
+            )}
           </div>
 
           <button

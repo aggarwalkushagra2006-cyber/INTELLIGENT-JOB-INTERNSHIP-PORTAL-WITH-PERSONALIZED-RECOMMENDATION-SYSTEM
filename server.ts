@@ -8,6 +8,8 @@ import { createAuthRouter } from './server/routes/auth.ts';
 import { createPortalRouter } from './server/routes/portal.ts';
 import { createAdminRouter } from './server/routes/admin.ts';
 import { createAiRouter } from './server/routes/ai.ts';
+import { createIntelligenceRouter } from './server/routes/intelligence.ts';
+import { createRecruiterRouter } from './server/routes/recruiter.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -50,6 +52,8 @@ async function startServer() {
 
   app.use('/api/auth', createAuthRouter());
   app.use('/api', createPortalRouter());
+  app.use('/api', createIntelligenceRouter());
+  app.use('/api/recruiter', createRecruiterRouter());
   app.use('/api/admin', createAdminRouter());
   app.use('/api/ai', createAiRouter());
 

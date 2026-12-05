@@ -34,7 +34,9 @@ export async function initDatabase(): Promise<Database> {
 
   dbInstance.run('PRAGMA foreign_keys = ON;');
   createSchema(dbInstance);
+  migrateUsersRoleConstraintIfNeeded(dbInstance);
   seedDatabaseIfEmpty(dbInstance);
+  ensureExtendedSeedRecords(dbInstance);
   persistDatabase();
   return dbInstance;
 }
@@ -116,7 +118,7 @@ function createSchema(db: Database): void {
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL DEFAULT 'candidate' CHECK(role IN ('candidate', 'admin')),
+      role TEXT NOT NULL DEFAULT 'candidate' CHECK(role IN ('candidate', 'recruiter', 'admin')),
       avatar_url TEXT DEFAULT '',
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL,
@@ -375,7 +377,295 @@ function createSchema(db: Database): void {
       created_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS recruiter_profiles (
+      user_id TEXT PRIMARY KEY,
+      company_id TEXT NOT NULL,
+      job_title TEXT NOT NULL DEFAULT 'Talent Acquisition Lead',
+      phone TEXT DEFAULT '',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS resume_analyses (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      filename TEXT NOT NULL DEFAULT 'Resume',
+      target_role TEXT NOT NULL DEFAULT 'Software Engineer',
+      opportunity_id TEXT,
+      ats_score INTEGER NOT NULL,
+      report_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS mock_interview_sessions (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      role_title TEXT NOT NULL,
+      interview_type TEXT NOT NULL DEFAULT 'Technical',
+      difficulty TEXT NOT NULL DEFAULT 'Entry / Intern',
+      opportunity_id TEXT,
+      company_name TEXT,
+      generated_by TEXT NOT NULL DEFAULT 'question-bank',
+      questions_json TEXT NOT NULL DEFAULT '[]',
+      answers_json TEXT NOT NULL DEFAULT '[]',
+      overall_score INTEGER,
+      feedback_summary TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress', 'completed')),
+      created_at TEXT NOT NULL,
+      completed_at TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS career_roadmaps (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      target_role TEXT NOT NULL,
+      generated_by TEXT NOT NULL DEFAULT 'portal-engine',
+      readiness_score INTEGER NOT NULL DEFAULT 0,
+      matching_role_count INTEGER NOT NULL DEFAULT 0,
+      stages_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS roadmap_skill_progress (
+      roadmap_id TEXT NOT NULL,
+      user_id TEXT NOT NULL,
+      skill_name TEXT NOT NULL,
+      stage TEXT NOT NULL DEFAULT 'Beginner',
+      completed INTEGER NOT NULL DEFAULT 0,
+      completed_at TEXT,
+      PRIMARY KEY (roadmap_id, skill_name),
+      FOREIGN KEY (roadmap_id) REFERENCES career_roadmaps(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS application_reminders (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      application_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      due_at TEXT NOT NULL,
+      completed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS job_alerts (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      opportunity_type TEXT NOT NULL DEFAULT 'all' CHECK(opportunity_type IN ('all', 'job', 'internship')),
+      query TEXT DEFAULT '',
+      location TEXT DEFAULT '',
+      work_mode TEXT DEFAULT 'All',
+      min_compensation INTEGER NOT NULL DEFAULT 0,
+      skills_json TEXT NOT NULL DEFAULT '[]',
+      frequency TEXT NOT NULL DEFAULT 'daily' CHECK(frequency IN ('instant', 'daily', 'weekly')),
+      active INTEGER NOT NULL DEFAULT 1,
+      last_checked_at TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS notification_preferences (
+      user_id TEXT PRIMARY KEY,
+      job_alerts_enabled INTEGER NOT NULL DEFAULT 1,
+      deadline_reminders_enabled INTEGER NOT NULL DEFAULT 1,
+      status_updates_enabled INTEGER NOT NULL DEFAULT 1,
+      interview_reminders_enabled INTEGER NOT NULL DEFAULT 1,
+      digest_frequency TEXT NOT NULL DEFAULT 'daily',
+      min_match_score INTEGER NOT NULL DEFAULT 65,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
   `);
+}
+
+function migrateUsersRoleConstraintIfNeeded(db: Database): void {
+  const res = db.exec("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'");
+  const createSql = String(res[0]?.values[0]?.[0] || '');
+  if (createSql && !createSql.includes("'recruiter'")) {
+    db.run('PRAGMA foreign_keys = OFF;');
+    db.run(`
+      CREATE TABLE users_new (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'candidate' CHECK(role IN ('candidate', 'recruiter', 'admin')),
+        avatar_url TEXT DEFAULT '',
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT INTO users_new SELECT * FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_new RENAME TO users;
+    `);
+    db.run('PRAGMA foreign_keys = ON;');
+  }
+}
+
+function ensureExtendedSeedRecords(db: Database): void {
+  const now = new Date().toISOString();
+
+  // Ensure demo recruiter account linked to Razorpay exists
+  const recCheck = db.exec("SELECT COUNT(*) FROM users WHERE id = 'usr-recruiter-demo'");
+  const hasDemoRec = Number(recCheck[0]?.values[0]?.[0] || 0) > 0;
+  const rzpCheck = db.exec("SELECT COUNT(*) FROM companies WHERE id = 'comp-razorpay'");
+  const hasRzp = Number(rzpCheck[0]?.values[0]?.[0] || 0) > 0;
+
+  if (!hasDemoRec && hasRzp) {
+    const recHash = hashPassword(crypto.randomBytes(24).toString('hex'));
+    db.run(
+      `INSERT OR IGNORE INTO users (id, name, email, password_hash, role, avatar_url, is_active, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'recruiter', '', 1, ?, ?)`,
+      ['usr-recruiter-demo', 'Priyanka Sharma', 'recruiter@razorpay.example.com', recHash, daysAgoIso(20), now]
+    );
+    db.run(
+      `INSERT OR IGNORE INTO recruiter_profiles (user_id, company_id, job_title, phone, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      ['usr-recruiter-demo', 'comp-razorpay', 'Lead Tech Recruiter', '+91 80 4567 8900', daysAgoIso(20)]
+    );
+  }
+
+  // Ensure starter job alerts, notification prefs, and reminder for demo candidate
+  const candCheck = db.exec("SELECT COUNT(*) FROM users WHERE id = 'usr-candidate-demo'");
+  if (Number(candCheck[0]?.values[0]?.[0] || 0) > 0) {
+    db.run(
+      `INSERT OR IGNORE INTO notification_preferences (
+        user_id, job_alerts_enabled, deadline_reminders_enabled, status_updates_enabled,
+        interview_reminders_enabled, digest_frequency, min_match_score, updated_at
+      ) VALUES ('usr-candidate-demo', 1, 1, 1, 1, 'daily', 65, ?)`,
+      [now]
+    );
+
+    const alertCount = Number(
+      db.exec("SELECT COUNT(*) FROM job_alerts WHERE user_id = 'usr-candidate-demo'")[0]?.values[0]?.[0] || 0
+    );
+    if (alertCount === 0) {
+      db.run(
+        `INSERT INTO job_alerts (id, user_id, name, opportunity_type, query, location, work_mode, min_compensation, skills_json, frequency, active, last_checked_at, created_at)
+         VALUES (?, 'usr-candidate-demo', ?, 'job', ?, ?, 'All', 1400000, ?, 'daily', 1, ?, ?)`,
+        ['alert-demo-1', 'Full Stack React/Node Roles (₹14L+)', 'Full Stack', 'Bengaluru', JSON.stringify(['React', 'TypeScript', 'Node.js']), now, daysAgoIso(3)]
+      );
+      db.run(
+        `INSERT INTO job_alerts (id, user_id, name, opportunity_type, query, location, work_mode, min_compensation, skills_json, frequency, active, last_checked_at, created_at)
+         VALUES (?, 'usr-candidate-demo', ?, 'internship', ?, '', 'All', 40000, ?, 'instant', 1, ?, ?)`,
+        ['alert-demo-2', 'AI / ML & High-Stipend Internships', 'AI', JSON.stringify(['Python', 'Machine Learning']), now, daysAgoIso(2)]
+      );
+    }
+
+    const appCheck = Number(db.exec("SELECT COUNT(*) FROM applications WHERE id = 'app-1'")[0]?.values[0]?.[0] || 0);
+    const remCount = Number(
+      db.exec("SELECT COUNT(*) FROM application_reminders WHERE user_id = 'usr-candidate-demo'")[0]?.values[0]?.[0] || 0
+    );
+    if (appCheck > 0 && remCount === 0) {
+      db.run(
+        `INSERT INTO application_reminders (id, user_id, application_id, title, due_at, completed, created_at)
+         VALUES ('rem-demo-1', 'usr-candidate-demo', 'app-1', 'Confirm Round 2 technical slot & review webhook idempotency notes', ?, 0, ?)`,
+        [daysAheadIso(1), now]
+      );
+    }
+  }
+
+  // Ensure pan-India multi-state companies, jobs, and internships exist (idempotent for existing DBs)
+  const regionalCompanies = [
+    { id: 'comp-nykaa', name: 'Nykaa', logo: 'NY', color: '#DB2777', industry: 'E-Commerce & Retail Tech', hq: 'Mumbai, Maharashtra', web: 'https://nykaa.com', desc: 'Consumer beauty and fashion commerce platform operating high-scale mobile and web storefronts.', hrName: 'Ritu Kulkarni', hrRole: 'Engineering Talent Lead', hrEmail: 'ritu.k@nykaa.com' },
+    { id: 'comp-persistent', name: 'Persistent Systems', logo: 'PS', color: '#EA580C', industry: 'Cloud & Digital Engineering', hq: 'Pune, Maharashtra', web: 'https://persistent.com', desc: 'Global digital engineering and enterprise cloud modernization company headquartered in Pune.', hrName: 'Siddharth Joshi', hrRole: 'Campus & Lateral Hiring', hrEmail: 'siddharth.j@persistent.com' },
+    { id: 'comp-darwinbox', name: 'Darwinbox', logo: 'DB', color: '#0284C7', industry: 'Enterprise HR SaaS', hq: 'Hyderabad, Telangana', web: 'https://darwinbox.com', desc: 'AI-enabled cloud HCM platform serving 900+ enterprises across Asia and globally.', hrName: 'Ananya Reddy', hrRole: 'Tech Talent Partner', hrEmail: 'ananya.r@darwinbox.io' },
+    { id: 'comp-bharatpe', name: 'BharatPe', logo: 'BP', color: '#0F766E', industry: 'Merchant Fintech', hq: 'New Delhi, Delhi', web: 'https://bharatpe.com', desc: 'Merchant payments, QR infrastructure, and lending products serving millions of Indian businesses.', hrName: 'Vikram Malhotra', hrRole: 'Senior Recruiter', hrEmail: 'vikram.m@bharatpe.com' },
+    { id: 'comp-paytm', name: 'Paytm', logo: 'PT', color: '#0369A1', industry: 'Payments & Financial Tech', hq: 'Noida, Uttar Pradesh', web: 'https://paytm.com', desc: 'Digital payments, soundbox IoT, and merchant commerce cloud built in Noida.', hrName: 'Shalini Verma', hrRole: 'University Relations', hrEmail: 'shalini.v@paytm.com' },
+    { id: 'comp-einfochips', name: 'eInfochips', logo: 'EI', color: '#4338CA', industry: 'Embedded, AI & Cloud', hq: 'Ahmedabad, Gujarat', web: 'https://einfochips.com', desc: 'Product engineering, IoT, silicon, and cloud AI solutions from Ahmedabad.', hrName: 'Krunal Patel', hrRole: 'Talent Acquisition Lead', hrEmail: 'krunal.p@einfochips.com' },
+    { id: 'comp-tcgdigital', name: 'TCG Digital', logo: 'TD', color: '#1D4ED8', industry: 'Data Analytics & AI', hq: 'Kolkata, West Bengal', web: 'https://tcgdigital.com', desc: 'Enterprise data engineering, MLOps, and decision intelligence platform company.', hrName: 'Sohini Chatterjee', hrRole: 'Technical Recruiter', hrEmail: 'sohini.c@tcgdigital.com' },
+    { id: 'comp-cardekho', name: 'CarDekho', logo: 'CD', color: '#DC2626', industry: 'AutoTech & Marketplace', hq: 'Jaipur, Rajasthan', web: 'https://cardekho.com', desc: 'Indias leading automotive marketplace, fintech, and AI inspection platform based in Jaipur.', hrName: 'Nikhil Rathore', hrRole: 'Engineering Hiring Lead', hrEmail: 'nikhil.r@cardekho.com' },
+    { id: 'comp-ust', name: 'UST', logo: 'US', color: '#0F172A', industry: 'Digital Transformation', hq: 'Kochi, Kerala', web: 'https://ust.com', desc: 'Cloud-native engineering, cybersecurity, and AI innovation center in Kochi.', hrName: 'Meera Menon', hrRole: 'Early Career Recruiter', hrEmail: 'meera.m@ust.com' },
+    { id: 'comp-impetus', name: 'Impetus Technologies', logo: 'IM', color: '#7C3AED', industry: 'Big Data & Cloud AI', hq: 'Indore, Madhya Pradesh', web: 'https://impetus.com', desc: 'Data warehouse modernization, Spark pipelines, and generative AI engineering.', hrName: 'Aakash Tiwari', hrRole: 'Talent Partner', hrEmail: 'aakash.t@impetus.com' },
+    { id: 'comp-grazitti', name: 'Grazitti Interactive', logo: 'GI', color: '#059669', industry: 'MarTech & SaaS', hq: 'Chandigarh, Punjab', web: 'https://grazitti.com', desc: 'Enterprise search, analytics, CRM integrations, and AI automation products.', hrName: 'Harpreet Kaur', hrRole: 'HR & Campus Lead', hrEmail: 'harpreet.k@grazitti.com' },
+    { id: 'comp-mindfire', name: 'Mindfire Solutions', logo: 'MF', color: '#B45309', industry: 'Software Engineering', hq: 'Bhubaneswar, Odisha', web: 'https://mindfiresolutions.com', desc: 'Full-stack web, mobile, and AI product engineering studio in Bhubaneswar.', hrName: 'Subham Mohanty', hrRole: 'Tech Hiring Lead', hrEmail: 'subham.m@mindfiresolutions.com' },
+  ];
+
+  for (const c of regionalCompanies) {
+    db.run(
+      `INSERT OR IGNORE INTO companies (id, name, logo_text, brand_color, industry, website, headquarters, description, hr_name, hr_role, hr_email, verified, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      [c.id, c.name, c.logo, c.color, c.industry, c.web, c.hq, c.desc, c.hrName, c.hrRole, c.hrEmail, daysAgoIso(18)]
+    );
+  }
+
+  const regionalJobs = [
+    { id: 'job-mh-1', company_id: 'comp-nykaa', title: 'Frontend Software Engineer (React / Next.js)', category: 'Frontend Engineering', work_mode: 'Hybrid', location: 'Mumbai, Maharashtra', exp: '1-3 Years', disp: '₹14,00,000 - ₹20,00,000 / year', min: 1400000, max: 2000000, req: ['React', 'TypeScript', 'Next.js', 'Tailwind CSS', 'REST APIs'], nice: ['GraphQL', 'Performance Optimization'], desc: 'Build high-conversion beauty and fashion commerce experiences used by millions of shoppers across India.', openings: 3, daysAgo: 2 },
+    { id: 'job-mh-2', company_id: 'comp-persistent', title: 'Cloud Backend Engineer (Java / Node.js)', category: 'Backend Engineering', work_mode: 'Hybrid', location: 'Pune, Maharashtra', exp: '1-3 Years', disp: '₹11,00,000 - ₹16,00,000 / year', min: 1100000, max: 1600000, req: ['Node.js', 'TypeScript', 'SQL', 'AWS', 'Docker'], nice: ['Kubernetes', 'Kafka'], desc: 'Design and scale multi-tenant microservices and cloud APIs for enterprise SaaS customers.', openings: 4, daysAgo: 4 },
+    { id: 'job-ts-1', company_id: 'comp-darwinbox', title: 'Full Stack Product Engineer', category: 'Full Stack Engineering', work_mode: 'Hybrid', location: 'Hyderabad, Telangana', exp: '1-3 Years', disp: '₹15,00,000 - ₹22,00,000 / year', min: 1500000, max: 2200000, req: ['React', 'Node.js', 'MongoDB', 'TypeScript', 'REST APIs'], nice: ['Redis', 'AWS'], desc: 'Own end-to-end HR automation workflows and analytics dashboards powering 900+ global enterprises.', openings: 3, daysAgo: 1 },
+    { id: 'job-dl-1', company_id: 'comp-bharatpe', title: 'Backend Software Engineer (Fintech APIs)', category: 'Backend Engineering', work_mode: 'On-site', location: 'New Delhi, Delhi', exp: '1-3 Years', disp: '₹16,00,000 - ₹23,00,000 / year', min: 1600000, max: 2300000, req: ['Node.js', 'Python', 'SQL', 'Microservices', 'Redis'], nice: ['Kafka', 'Docker'], desc: 'Build resilient merchant settlement pipelines and real-time UPI reconciliation services.', openings: 2, daysAgo: 3 },
+    { id: 'job-up-1', company_id: 'comp-paytm', title: 'Software Engineer - Payments Platform', category: 'Full Stack Engineering', work_mode: 'Hybrid', location: 'Noida, Uttar Pradesh', exp: 'Fresher / Entry', disp: '₹10,00,000 - ₹15,00,000 / year', min: 1000000, max: 1500000, req: ['Java', 'SQL', 'React', 'REST APIs', 'Git'], nice: ['Spring Boot', 'Docker'], desc: 'Develop reliable merchant onboarding portals and transaction monitoring services.', openings: 5, daysAgo: 2 },
+    { id: 'job-gj-1', company_id: 'comp-einfochips', title: 'AI / Computer Vision Engineer', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Ahmedabad, Gujarat', exp: '1-3 Years', disp: '₹9,50,000 - ₹14,50,000 / year', min: 950000, max: 1450000, req: ['Python', 'Machine Learning', 'PyTorch', 'OpenCV', 'Docker'], nice: ['FastAPI', 'AWS'], desc: 'Deploy real-time visual inspection and edge AI inference pipelines for industrial clients.', openings: 2, daysAgo: 5 },
+    { id: 'job-wb-1', company_id: 'comp-tcgdigital', title: 'Data & Analytics Engineer', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Kolkata, West Bengal', exp: '1-3 Years', disp: '₹9,00,000 - ₹13,50,000 / year', min: 900000, max: 1350000, req: ['Python', 'SQL', 'Data Structures', 'Power BI', 'Machine Learning'], nice: ['Spark', 'Azure'], desc: 'Transform enterprise datasets into automated predictive analytics models and executive dashboards.', openings: 3, daysAgo: 4 },
+    { id: 'job-rj-1', company_id: 'comp-cardekho', title: 'Full Stack Developer (React + Python)', category: 'Full Stack Engineering', work_mode: 'Hybrid', location: 'Jaipur, Rajasthan', exp: 'Fresher / Entry', disp: '₹8,50,000 - ₹13,00,000 / year', min: 850000, max: 1300000, req: ['React', 'JavaScript', 'Python', 'SQL', 'REST APIs'], nice: ['Next.js', 'AWS'], desc: 'Build vehicle discovery, pricing estimator, and dealer CRM web applications.', openings: 3, daysAgo: 3 },
+    { id: 'job-kl-1', company_id: 'comp-ust', title: 'Cloud & DevOps Engineer', category: 'Cloud & DevOps', work_mode: 'Hybrid', location: 'Kochi, Kerala', exp: '1-3 Years', disp: '₹9,00,000 - ₹14,00,000 / year', min: 900000, max: 1400000, req: ['AWS', 'Docker', 'Kubernetes', 'Linux', 'CI/CD'], nice: ['Terraform', 'Python'], desc: 'Automate infrastructure provisioning, observability, and zero-downtime release pipelines.', openings: 2, daysAgo: 6 },
+    { id: 'job-mp-1', company_id: 'comp-impetus', title: 'Associate Big Data Engineer', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Indore, Madhya Pradesh', exp: 'Fresher / Entry', disp: '₹7,50,000 - ₹11,50,000 / year', min: 750000, max: 1150000, req: ['Python', 'SQL', 'Apache Spark', 'AWS', 'Git'], nice: ['Airflow', 'Docker'], desc: 'Implement scalable ETL workflows and cloud lakehouse migrations for Fortune 500 clients.', openings: 4, daysAgo: 5 },
+    { id: 'job-pb-1', company_id: 'comp-grazitti', title: 'React UI Engineer', category: 'Frontend Engineering', work_mode: 'Hybrid', location: 'Chandigarh, Punjab', exp: 'Fresher / Entry', disp: '₹7,00,000 - ₹11,00,000 / year', min: 700000, max: 1100000, req: ['React', 'TypeScript', 'JavaScript', 'Tailwind CSS', 'Git'], nice: ['Redux', 'Jest'], desc: 'Craft accessible enterprise search UIs and SaaS analytics portals with modern React.', openings: 3, daysAgo: 4 },
+    { id: 'job-od-1', company_id: 'comp-mindfire', title: 'Junior Software Developer (MERN)', category: 'Full Stack Engineering', work_mode: 'On-site', location: 'Bhubaneswar, Odisha', exp: 'Fresher / Entry', disp: '₹6,50,000 - ₹10,00,000 / year', min: 650000, max: 1000000, req: ['React', 'Node.js', 'MongoDB', 'JavaScript', 'REST APIs'], nice: ['TypeScript', 'Docker'], desc: 'Deliver full-stack SaaS web applications in agile product engineering squads.', openings: 3, daysAgo: 6 },
+  ];
+
+  for (const j of regionalJobs) {
+    db.run(
+      `INSERT OR IGNORE INTO jobs (
+        id, company_id, title, category, work_mode, location, experience_level, employment_type,
+        salary_display, salary_min, salary_max, required_skills_json, nice_to_have_skills_json,
+        description, responsibilities_json, requirements_json, benefits_json, openings, featured, status, posted_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Full-Time', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', ?, ?)`,
+      [
+        j.id, j.company_id, j.title, j.category, j.work_mode, j.location, j.exp,
+        j.disp, j.min, j.max, JSON.stringify(j.req), JSON.stringify(j.nice),
+        j.desc,
+        JSON.stringify(['Collaborate with cross-functional engineers to ship tested features.', 'Participate in code reviews and performance optimization.']),
+        JSON.stringify(['Strong CS fundamentals and hands-on project experience.', 'Clear written and verbal communication.']),
+        JSON.stringify(['Health insurance & wellness stipend', 'Learning & certification budget', 'Flexible hybrid policy']),
+        j.openings, daysAgoIso(j.daysAgo), daysAheadIso(45),
+      ]
+    );
+  }
+
+  const regionalInternships = [
+    { id: 'int-mh-1', company_id: 'comp-nykaa', title: 'Frontend Engineering Intern (React)', category: 'Frontend Engineering', work_mode: 'Hybrid', location: 'Mumbai, Maharashtra', duration: '6 Months', disp: '₹35,000 - ₹45,000 / month', min: 35000, max: 45000, req: ['React', 'JavaScript', 'TypeScript', 'CSS', 'Git'], nice: ['Next.js', 'Tailwind CSS'], desc: 'Work with storefront engineers to build responsive shopping flows and reusable UI components.', openings: 3, daysAgo: 1 },
+    { id: 'int-mh-2', company_id: 'comp-persistent', title: 'Software Engineering Intern (Cloud & APIs)', category: 'Full Stack Engineering', work_mode: 'Hybrid', location: 'Pune, Maharashtra', duration: '6 Months', disp: '₹25,000 - ₹35,000 / month', min: 25000, max: 35000, req: ['Node.js', 'SQL', 'React', 'REST APIs', 'Git'], nice: ['AWS', 'Docker'], desc: 'Build internal developer portals and assist with cloud microservices testing.', openings: 5, daysAgo: 3 },
+    { id: 'int-ts-1', company_id: 'comp-darwinbox', title: 'AI & Product Engineering Intern', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Hyderabad, Telangana', duration: '6 Months', disp: '₹38,000 - ₹48,000 / month', min: 38000, max: 48000, req: ['Python', 'Machine Learning', 'REST APIs', 'SQL', 'React'], nice: ['NLP', 'FastAPI'], desc: 'Prototype intelligent talent matching and HR assistant workflows with senior AI engineers.', openings: 4, daysAgo: 2 },
+    { id: 'int-dl-1', company_id: 'comp-bharatpe', title: 'Backend Engineering Intern', category: 'Backend Engineering', work_mode: 'On-site', location: 'New Delhi, Delhi', duration: '4 Months', disp: '₹35,000 - ₹45,000 / month', min: 35000, max: 45000, req: ['Python', 'Node.js', 'SQL', 'REST APIs', 'Git'], nice: ['Redis', 'Docker'], desc: 'Contribute to merchant analytics APIs and automated reconciliation jobs.', openings: 3, daysAgo: 2 },
+    { id: 'int-up-1', company_id: 'comp-paytm', title: 'Full Stack Developer Intern', category: 'Full Stack Engineering', work_mode: 'Hybrid', location: 'Noida, Uttar Pradesh', duration: '6 Months', disp: '₹30,000 - ₹40,000 / month', min: 30000, max: 40000, req: ['React', 'JavaScript', 'Node.js', 'SQL', 'Git'], nice: ['TypeScript', 'MongoDB'], desc: 'Assist the payments dashboard team in shipping reporting and alert tools.', openings: 4, daysAgo: 3 },
+    { id: 'int-gj-1', company_id: 'comp-einfochips', title: 'Machine Learning Intern', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Ahmedabad, Gujarat', duration: '6 Months', disp: '₹22,000 - ₹30,000 / month', min: 22000, max: 30000, req: ['Python', 'Machine Learning', 'NumPy', 'Pandas', 'Git'], nice: ['PyTorch', 'OpenCV'], desc: 'Train, benchmark, and evaluate vision and NLP models on real engineering datasets.', openings: 3, daysAgo: 4 },
+    { id: 'int-wb-1', company_id: 'comp-tcgdigital', title: 'Data Science Intern', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Kolkata, West Bengal', duration: '4 Months', disp: '₹20,000 - ₹28,000 / month', min: 20000, max: 28000, req: ['Python', 'SQL', 'Pandas', 'Machine Learning'], nice: ['Power BI', 'Scikit-learn'], desc: 'Support feature engineering, EDA notebooks, and dashboard storytelling.', openings: 3, daysAgo: 5 },
+    { id: 'int-rj-1', company_id: 'comp-cardekho', title: 'Web Development Intern (React)', category: 'Frontend Engineering', work_mode: 'Hybrid', location: 'Jaipur, Rajasthan', duration: '4 Months', disp: '₹22,000 - ₹32,000 / month', min: 22000, max: 32000, req: ['React', 'JavaScript', 'Tailwind CSS', 'REST APIs'], nice: ['TypeScript', 'Next.js'], desc: 'Enhance car comparison tools, EMI calculators, and SEO-friendly listing pages.', openings: 4, daysAgo: 2 },
+    { id: 'int-kl-1', company_id: 'comp-ust', title: 'Cloud Engineering Intern', category: 'Cloud & DevOps', work_mode: 'Hybrid', location: 'Kochi, Kerala', duration: '6 Months', disp: '₹22,000 - ₹30,000 / month', min: 22000, max: 30000, req: ['Linux', 'Docker', 'AWS', 'Python', 'Git'], nice: ['Kubernetes', 'CI/CD'], desc: 'Work alongside SRE mentors to monitor container workloads and CI pipelines.', openings: 3, daysAgo: 4 },
+    { id: 'int-mp-1', company_id: 'comp-impetus', title: 'Data Engineering Intern', category: 'AI & Data Science', work_mode: 'Hybrid', location: 'Indore, Madhya Pradesh', duration: '6 Months', disp: '₹20,000 - ₹28,000 / month', min: 20000, max: 28000, req: ['Python', 'SQL', 'Git', 'Data Structures'], nice: ['Apache Spark', 'AWS'], desc: 'Build automated SQL validation scripts and cloud ETL proof-of-concepts.', openings: 4, daysAgo: 3 },
+    { id: 'int-pb-1', company_id: 'comp-grazitti', title: 'UI / React Development Intern', category: 'Frontend Engineering', work_mode: 'Hybrid', location: 'Chandigarh, Punjab', duration: '6 Months', disp: '₹18,000 - ₹26,000 / month', min: 18000, max: 26000, req: ['React', 'JavaScript', 'HTML', 'CSS', 'Git'], nice: ['TypeScript', 'Figma'], desc: 'Create responsive customer portal templates and interactive analytics widgets.', openings: 3, daysAgo: 5 },
+    { id: 'int-od-1', company_id: 'comp-mindfire', title: 'Full Stack Software Intern', category: 'Full Stack Engineering', work_mode: 'On-site', location: 'Bhubaneswar, Odisha', duration: '6 Months', disp: '₹18,000 - ₹25,000 / month', min: 18000, max: 25000, req: ['JavaScript', 'React', 'Node.js', 'SQL', 'Git'], nice: ['MongoDB', 'TypeScript'], desc: 'Pair with senior mentors to ship production web modules with PPO opportunity.', openings: 4, daysAgo: 4 },
+  ];
+
+  for (const i of regionalInternships) {
+    db.run(
+      `INSERT OR IGNORE INTO internships (
+        id, company_id, title, category, work_mode, location, duration, experience_level,
+        stipend_display, stipend_min, stipend_max, required_skills_json, nice_to_have_skills_json,
+        description, responsibilities_json, requirements_json, benefits_json, openings, featured, status, posted_at, expires_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'Fresher / Entry', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', ?, ?)`,
+      [
+        i.id, i.company_id, i.title, i.category, i.work_mode, i.location, i.duration,
+        i.disp, i.min, i.max, JSON.stringify(i.req), JSON.stringify(i.nice),
+        i.desc,
+        JSON.stringify(['Implement scoped product stories under mentor guidance.', 'Write clean documentation and unit tests.']),
+        JSON.stringify(['Pursuing or completed B.Tech / B.E. / MCA / B.Sc CS.', 'Active GitHub portfolio or academic projects.']),
+        JSON.stringify(['Pre-placement offer (PPO) evaluation', 'Completion certificate & mentorship', 'Flexible exam leave']),
+        i.openings, daysAgoIso(i.daysAgo), daysAheadIso(45),
+      ]
+    );
+  }
 }
 
 function daysAgoIso(days: number): string {

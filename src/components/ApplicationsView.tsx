@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   FileCheck2,
   Search,
@@ -11,8 +11,29 @@ import {
   XCircle,
   ChevronDown,
   ChevronUp,
+  Bell,
+  Plus,
+  Trash2,
+  CheckCircle2,
+  TrendingUp,
 } from 'lucide-react';
-import type { Application, ApplicationStatus, Opportunity } from '../types';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Cell,
+} from 'recharts';
+import type {
+  Application,
+  ApplicationReminder,
+  ApplicationStatus,
+  Opportunity,
+} from '../types';
+import { intelligenceApi } from '../services/api';
 
 interface ApplicationsViewProps {
   applications: Application[];
@@ -20,7 +41,17 @@ interface ApplicationsViewProps {
   onBrowseMore: () => void;
   onViewDetails?: (opp: Opportunity) => void;
   onWithdrawApplication?: (appId: string) => void;
+  onOpenScheduler?: () => void;
+  onNotify?: (msg: string, tone?: 'success' | 'info' | 'warning') => void;
 }
+
+const TIMELINE_STAGES: ApplicationStatus[] = [
+  'Applied',
+  'Under Review',
+  'Shortlisted',
+  'Interview Scheduled',
+  'Selected',
+];
 
 const STATUS_BADGE_MAP: Record<ApplicationStatus, string> = {
   Applied: 'bg-indigo-50 text-[#5145E5] border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800',
@@ -38,11 +69,91 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
   onBrowseMore,
   onViewDetails,
   onWithdrawApplication,
+  onOpenScheduler,
+  onNotify,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'All' | ApplicationStatus>('All');
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
   const [confirmWithdrawId, setConfirmWithdrawId] = useState<string | null>(null);
+
+  // Persistent Application Reminders
+  const [reminders, setReminders] = useState<ApplicationReminder[]>([]);
+  const [reminderAppId, setReminderAppId] = useState('');
+  const [reminderTitle, setReminderTitle] = useState('');
+  const [reminderDue, setReminderDue] = useState(
+    new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10)
+  );
+  const [addingReminder, setAddingReminder] = useState(false);
+
+  const loadReminders = useCallback(async () => {
+    try {
+      const res = await intelligenceApi.listReminders();
+      setReminders(res.reminders);
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReminders();
+  }, [loadReminders]);
+
+  useEffect(() => {
+    if (!reminderAppId && applications.length > 0) {
+      setReminderAppId(applications[0].id);
+    }
+  }, [applications, reminderAppId]);
+
+  const handleCreateReminder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reminderAppId || !reminderTitle.trim()) return;
+    setAddingReminder(true);
+    try {
+      await intelligenceApi.createReminder({
+        applicationId: reminderAppId,
+        title: reminderTitle.trim(),
+        dueAt: new Date(`${reminderDue}T10:00:00`).toISOString(),
+      });
+      setReminderTitle('');
+      await loadReminders();
+      onNotify?.('Application reminder saved.', 'success');
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : 'Unable to add reminder.', 'warning');
+    } finally {
+      setAddingReminder(false);
+    }
+  };
+
+  const handleToggleReminder = async (r: ApplicationReminder) => {
+    try {
+      await intelligenceApi.toggleReminder(r.id, !r.completed);
+      setReminders((prev) =>
+        prev.map((item) => (item.id === r.id ? { ...item, completed: !r.completed } : item))
+      );
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : 'Unable to update reminder.', 'warning');
+    }
+  };
+
+  const handleDeleteReminder = async (id: string) => {
+    try {
+      await intelligenceApi.deleteReminder(id);
+      setReminders((prev) => prev.filter((item) => item.id !== id));
+      onNotify?.('Reminder deleted.', 'info');
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : 'Unable to delete reminder.', 'warning');
+    }
+  };
+
+  const pipelineChartData = useMemo(() => {
+    const colors = ['#5145E5', '#F59E0B', '#06B6D4', '#0284C7', '#10B981'];
+    return TIMELINE_STAGES.map((stage, i) => ({
+      stage: stage.replace('Interview Scheduled', 'Interview'),
+      count: applications.filter((a) => a.status === stage).length,
+      color: colors[i],
+    }));
+  }, [applications]);
 
   const counts = useMemo(() => {
     const active = applications.filter((a) => a.status !== 'Withdrawn');
@@ -84,13 +195,24 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
           </div>
         </div>
 
-        <button
-          onClick={onBrowseMore}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-indigo-700 cursor-pointer self-start sm:self-auto"
-        >
-          <Briefcase className="w-4 h-4" />
-          <span>Explore Opportunities</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {onOpenScheduler && (
+            <button
+              onClick={onOpenScheduler}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-[#172033] dark:text-slate-200 bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5] cursor-pointer"
+            >
+              <Calendar className="w-4 h-4 text-[#06B6D4]" />
+              <span>Schedule Interview</span>
+            </button>
+          )}
+          <button
+            onClick={onBrowseMore}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5145E5] hover:bg-indigo-700 cursor-pointer"
+          >
+            <Briefcase className="w-4 h-4" />
+            <span>Explore Opportunities</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -110,6 +232,141 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
         <div className="saas-card rounded-2xl p-4">
           <div className="text-xs font-semibold text-[#64748B]">Selected / Offers</div>
           <div className="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">{counts.selected}</div>
+        </div>
+      </div>
+
+      {/* Analytics + Persistent Application Reminders Row */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 saas-card rounded-2xl p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-[#172033] dark:text-white flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-[#5145E5]" />
+              <span>Application Analytics</span>
+            </h2>
+            <span className="text-xs text-[#64748B] tabular-nums">
+              {counts.total} active tracked
+            </span>
+          </div>
+          {counts.total === 0 ? (
+            <div className="h-44 rounded-xl bg-[#F7F8FF] dark:bg-slate-800/40 flex items-center justify-center text-xs text-[#64748B]">
+              Apply to jobs or internships to visualize your live hiring funnel.
+            </div>
+          ) : (
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={pipelineChartData} margin={{ top: 6, right: 12, left: -24, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E7E9F4" vertical={false} />
+                  <XAxis dataKey="stage" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #E7E9F4', fontSize: 12 }} />
+                  <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={38}>
+                    {pipelineChartData.map((entry) => (
+                      <Cell key={entry.stage} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+
+        <div className="lg:col-span-5 saas-card rounded-2xl p-5 space-y-3">
+          <h2 className="text-sm font-bold text-[#172033] dark:text-white flex items-center gap-2">
+            <Bell className="w-4 h-4 text-amber-500" />
+            <span>Follow-Up Reminders ({reminders.filter((r) => !r.completed).length} pending)</span>
+          </h2>
+
+          {applications.length > 0 && (
+            <form onSubmit={(e) => void handleCreateReminder(e)} className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <select
+                  value={reminderAppId}
+                  onChange={(e) => setReminderAppId(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
+                >
+                  {applications.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.company} — {a.opportunityTitle}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="date"
+                  required
+                  value={reminderDue}
+                  onChange={(e) => setReminderDue(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
+                />
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={reminderTitle}
+                  onChange={(e) => setReminderTitle(e.target.value)}
+                  placeholder="e.g., Send recruiter follow-up or review DSA notes"
+                  className="flex-1 px-2.5 py-1.5 rounded-lg text-xs bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={addingReminder}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#5145E5] text-white hover:bg-indigo-700 cursor-pointer disabled:opacity-60"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Add
+                </button>
+              </div>
+            </form>
+          )}
+
+          <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1">
+            {reminders.length === 0 ? (
+              <p className="text-xs text-[#64748B] py-2">
+                No follow-up reminders yet.
+              </p>
+            ) : (
+              reminders.map((r) => (
+                <div
+                  key={r.id}
+                  className="flex items-center justify-between gap-2 p-2 rounded-lg bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs"
+                >
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleReminder(r)}
+                    className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
+                  >
+                    <CheckCircle2
+                      className={`w-4 h-4 shrink-0 ${
+                        r.completed ? 'text-emerald-500' : 'text-slate-300 dark:text-slate-600'
+                      }`}
+                    />
+                    <div className="min-w-0">
+                      <div
+                        className={`font-medium truncate ${
+                          r.completed
+                            ? 'line-through text-[#64748B]'
+                            : 'text-[#172033] dark:text-white'
+                        }`}
+                      >
+                        {r.title}
+                      </div>
+                      <div className="text-[10px] text-[#64748B] truncate">
+                        {r.companyName ? `${r.companyName} · ` : ''}
+                        Due {new Date(r.dueAt).toLocaleDateString('en-IN')}
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteReminder(r.id)}
+                    className="p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded cursor-pointer"
+                    title="Delete reminder"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
@@ -232,6 +489,38 @@ export const ApplicationsView: React.FC<ApplicationsViewProps> = ({
                     )}
                   </div>
                 </div>
+
+                {/* Visual 5-Step Progress Timeline */}
+                {!['Rejected', 'Withdrawn'].includes(app.status) && (
+                  <div className="grid grid-cols-5 gap-1.5 pt-1">
+                    {TIMELINE_STAGES.map((stage, idx) => {
+                      const currentIdx = TIMELINE_STAGES.indexOf(app.status);
+                      const reached = currentIdx >= idx;
+                      return (
+                        <div key={stage} className="space-y-1">
+                          <div
+                            className={`h-1.5 rounded-full transition-colors ${
+                              reached
+                                ? idx === currentIdx
+                                  ? 'bg-[#5145E5]'
+                                  : 'bg-emerald-500'
+                                : 'bg-[#E7E9F4] dark:bg-slate-800'
+                            }`}
+                          />
+                          <div
+                            className={`text-[10px] font-semibold truncate ${
+                              reached
+                                ? 'text-[#172033] dark:text-slate-200'
+                                : 'text-[#64748B] dark:text-slate-500'
+                            }`}
+                          >
+                            {stage.replace('Interview Scheduled', 'Interview')}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* Document & Actions Bar */}
                 <div className="p-3 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">

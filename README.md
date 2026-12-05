@@ -1,64 +1,43 @@
-# CareerOrbit AI — Job & Internship Portal with Personalized Recommendation System
+# CareerOrbit AI — Career Intelligence & Recruitment Platform
 
-A full-stack SaaS Career & Internship Portal powered by Express, Vite + React + TypeScript, persistent SQLite (`sql.js`), a 3-signal AI Recommendation Engine, and server-side Gemini AI career intelligence.
+Full-stack AI-powered Job & Internship Portal built with **React 19, TypeScript, Vite, Tailwind CSS v4, Express, SQLite (`sql.js`), Recharts, and `@google/genai`**.
 
----
+## Key Capabilities
 
-## Running on Windows 11 in Visual Studio Code
+- **Candidate Portal**: Dashboard with career progress, personalized insights, recent activity feed, live upcoming interview countdowns, Jobs & Internships search, Saved Opportunities, ATS Resume Builder, Profile & Skills Readiness, and AI Copilot chat.
+- **Explainable AI Recommendation Engine**: Backend 3-signal hybrid scorer combining Skill Vector Overlap (45%), TF-IDF Semantic Cosine Similarity (35%), and Preference Alignment (20%).
+- **AI Resume Intelligence**: Upload `.txt`/`.md` resumes or paste text for weighted ATS compatibility scoring, section analysis, matched/missing keywords, job-description matching, saved history, and optional live Gemini deep review.
+- **AI Mock Interview Studio**: Technical, HR, and Mixed practice sessions with role-based questions, hints, rubric evaluation, optional live Gemini generation/evaluation, and persistent session history.
+- **AI Career Roadmap**: Target role selection with Beginner, Intermediate, and Advanced stages, milestone projects, estimated hours, skill completion tracking, and direct profile sync.
+- **Smart Skill Gap Analysis**: Benchmark profile skills against all roles, a category, or a specific listing with Recharts readiness charts, prioritized missing skills, estimated match lift, and one-click Add to Profile.
+- **Advanced Application Tracking**: Visual 5-step progress timeline, status audit history, Recharts pipeline analytics, interview scheduling, and persistent follow-up reminders.
+- **Smart Job Alerts**: Saved search alert rules with live matching role counts, expandable previews, manual alert scan, upcoming deadline tracker, and persisted notification preferences.
+- **Salary & Stipend Insights**: Real-time compensation aggregations from active portal listings by category, location, work mode, and experience level.
+- **Recruiter & Company Portal**: Dedicated role-based workspace with company registration, company profile management, job/internship posting with duplicate warnings, applicant management, candidate profile inspection (scoped to applicants of that company), status updates, and direct interview scheduling.
+- **Verified Opportunity System & Admin Console**: Verified company badges (`BadgeCheck`), admin verification toggle, suspicious listing reports, duplicate opportunity detection, expiry sweep (`Check Expired`), and 30-day listing renewal.
 
-### 1. Prerequisites
-- **Node.js**: Version 20.x or higher (includes `npm`)
+## Running Locally (Windows 11 / macOS / Linux)
 
-### 2. Install Dependencies
-Open the project folder in VS Code's integrated terminal and run:
-```bash
-npm install
-```
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. (Optional) Copy `.env.example` to `.env` and configure:
+   - `GEMINI_API_KEY` — enables live Gemini AI enhancements (without it, deterministic backend engines work fully and explicit Gemini calls return HTTP `503`).
+   - `ADMIN_PASSCODE` — protects first-run administrator setup.
+   - `APP_URL` — application base URL (defaults to `http://localhost:3000`).
+3. Start the full-stack server on port `3000`:
+   ```bash
+   npm run dev
+   ```
+4. Build for production:
+   ```bash
+   npm run build
+   npm start
+   ```
 
-### 3. Configure Environment Variables (`.env`)
-Copy `.env.example` to `.env` in the project root:
-```env
-PORT=3000
-GEMINI_API_KEY=your_gemini_api_key_here
-# Optional: set an admin setup passcode if you want to restrict first-run admin account creation
-ADMIN_PASSCODE=
-```
-- The portal starts and runs completely without `GEMINI_API_KEY` (candidate auth, jobs, internships, 3-signal AI recommendations, applications, interviews, and admin management all work out of the box).
-- Adding `GEMINI_API_KEY` activates the live **AI Copilot Chat**, **Resume Analyzer**, **JD Match Scorer**, and **AI Interview Prep** endpoints (`/api/ai/*`).
+## Account Roles & Quick Demo Access
 
-### 4. Start the Full-Stack Development Server
-Run a single command to start both the Express API backend and the Vite React frontend on port `3000`:
-```bash
-npm run dev
-```
-Open in your browser:
-```text
-http://localhost:3000
-```
-
-### 5. Production Build & Start
-```bash
-npm run build
-npm start
-```
-
----
-
-## Core Architecture & Features
-
-1. **Authentication & Role-Based Access**
-   - Candidate Registration, Sign In, Password Reset (`scrypt` password hashing + `HttpOnly` cookie & Bearer session tokens), and one-click Demo Candidate access.
-   - First-Run Admin Setup & Admin Sign In (zero hardcoded admin passwords).
-2. **Database-Backed Portal (`data/careerorbit.db`)**
-   - Persistent SQLite database (`sql.js`) with 18 normalized tables covering users, sessions, password resets, profiles, skills, education, companies, separate jobs and internships, applications with audit history, saved bookmarks, recommendations, admins, reported opportunities, interviews, and notifications.
-3. **3-Signal AI Recommendation Engine**
-   - Computes and persists match scores using:
-     `0.45 * Skill Vector Overlap + 0.35 * TF-IDF Semantic Cosine Similarity + 0.20 * User Preference Alignment`
-   - Outputs match percentages, matched & missing skills, upskilling advice, and plain-language match explanations.
-4. **Candidate Workspace**
-   - Live database-driven Dashboard with charts, stats, recent opportunities, and Interview Countdown Timers.
-   - Dedicated **Jobs** and **Internships** explorers with search, multi-filter, sort, Load More pagination, full Details view, Report Opportunity, and Resume Upload application modal.
-   - **Interview Scheduler** with slot confirmation, rescheduling, `.ics` calendar export, and company/role-aware **Preparation Tips**.
-   - **ATS Resume Builder**, **Profile Management** (with photo & resume text indexing), and **Light / Dark Theme** toggle (`#F8FAFC` default SaaS light mode).
-5. **Admin Console**
-   - Platform analytics charts, Jobs/Internships/Companies CRUD, Application status workflow updates, User management, and Reported Opportunity resolution.
+- **Candidate Demo**: Click **Demo Candidate Workspace** on the Sign In screen.
+- **Recruiter Demo**: Click **Demo Recruiter Workspace (Razorpay)** on the Sign In screen, or register a new company under the **Recruiter** tab (new companies start pending admin verification).
+- **Administrator**: Open **Admin Portal** from the Sign In header to complete first-run admin setup or sign in.

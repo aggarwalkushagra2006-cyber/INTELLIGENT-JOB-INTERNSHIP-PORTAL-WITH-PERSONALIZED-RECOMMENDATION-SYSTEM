@@ -1,16 +1,32 @@
 import type {
   AdminDashboardMetrics,
   Application,
+  ApplicationReminder,
   ApplicationStatus,
   AuthUser,
   CandidateProfile,
+  CareerProgressSummary,
+  CareerRoadmap,
   Company,
+  CompensationInsightsResponse,
   DashboardStats,
+  DeadlineReminderItem,
+  DuplicateOpportunityPair,
+  JobAlertRule,
+  MockInterviewAnswerEval,
+  MockInterviewDifficulty,
+  MockInterviewSession,
+  MockInterviewType,
   NotificationItem,
+  NotificationPreferences,
   Opportunity,
   OpportunityReport,
   RecommendationBreakdown,
+  RecruiterApplicant,
+  RecruiterDashboardMetrics,
+  ResumeIntelligenceReport,
   ScheduledInterview,
+  SkillGapReport,
 } from '../types';
 
 let inMemoryToken: string | null = null;
@@ -38,6 +54,7 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   if (!headers.has('Content-Type') && options.body) {
     headers.set('Content-Type', 'application/json');
   }
+  headers.set('X-Requested-With', 'XMLHttpRequest');
   if (inMemoryToken) {
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
@@ -98,6 +115,34 @@ export const authApi = {
   demoCandidate: async () => {
     const res = await request<{ user: AuthUser; token: string }>('/api/auth/demo-candidate', {
       method: 'POST',
+    });
+    setAuthToken(res.token);
+    return res;
+  },
+
+  demoRecruiter: async () => {
+    const res = await request<{ user: AuthUser; token: string }>('/api/auth/demo-recruiter', {
+      method: 'POST',
+    });
+    setAuthToken(res.token);
+    return res;
+  },
+
+  recruiterRegister: async (payload: {
+    name: string;
+    email: string;
+    password: string;
+    companyName: string;
+    industry?: string;
+    headquarters?: string;
+    website?: string;
+    jobTitle?: string;
+    description?: string;
+    phone?: string;
+  }) => {
+    const res = await request<{ user: AuthUser; token: string }>('/api/auth/recruiter-register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
     setAuthToken(res.token);
     return res;
@@ -279,7 +324,22 @@ export const adminApi = {
       opportunities: Opportunity[];
       companies: Company[];
       reports: OpportunityReport[];
+      duplicates?: DuplicateOpportunityPair[];
     }>('/api/admin/stats'),
+
+  getDuplicates: () => request<{ duplicates: DuplicateOpportunityPair[] }>('/api/admin/duplicates'),
+
+  runExpiryCheck: () =>
+    request<{ expiredCount: number; opportunities: Opportunity[]; metrics: AdminDashboardMetrics }>(
+      '/api/admin/opportunities/expire-check',
+      { method: 'POST' }
+    ),
+
+  renewOpportunity: (id: string, days = 30) =>
+    request<{ opportunities: Opportunity[]; metrics: AdminDashboardMetrics }>(
+      `/api/admin/opportunities/${id}/renew`,
+      { method: 'POST', body: JSON.stringify({ days }) }
+    ),
 
   getUsers: () => request<{ users: AdminUserSummary[] }>('/api/admin/users'),
 
@@ -411,3 +471,290 @@ export const aiApi = {
       body: JSON.stringify({ opportunityId }),
     }),
 };
+
+export const intelligenceApi = {
+  // 1. AI Resume Intelligence
+  getResumeHistory: () => request<{ history: ResumeIntelligenceReport[] }>('/api/resume/history'),
+
+  analyzeResumeIntelligence: (payload: {
+    resumeText: string;
+    filename?: string;
+    targetRole?: string;
+    opportunityId?: string;
+    customJobDescription?: string;
+    saveToProfile?: boolean;
+    syncDetectedSkills?: boolean;
+    enhanceWithGemini?: boolean;
+  }) =>
+    request<{
+      report: ResumeIntelligenceReport;
+      profile: CandidateProfile | null;
+      recommendations?: RecommendationBreakdown[];
+      stats: DashboardStats;
+    }>('/api/resume/intelligence', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // 2. AI Mock Interview
+  listMockInterviews: () => request<{ sessions: MockInterviewSession[] }>('/api/mock-interviews'),
+
+  startMockInterview: (payload: {
+    roleTitle?: string;
+    opportunityId?: string;
+    companyName?: string;
+    interviewType: MockInterviewType;
+    difficulty: MockInterviewDifficulty;
+    useGemini?: boolean;
+  }) =>
+    request<{ session: MockInterviewSession }>('/api/mock-interviews', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitMockAnswer: (
+    sessionId: string,
+    payload: { questionId: string; answer: string; useGemini?: boolean }
+  ) =>
+    request<{ session: MockInterviewSession; evaluation: MockInterviewAnswerEval }>(
+      `/api/mock-interviews/${sessionId}/answer`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  deleteMockInterview: (sessionId: string) =>
+    request<{ ok: boolean }>(`/api/mock-interviews/${sessionId}`, { method: 'DELETE' }),
+
+  // 3. AI Career Roadmap
+  listRoadmaps: () => request<{ roadmaps: CareerRoadmap[]; tracks: string[] }>('/api/roadmaps'),
+
+  createRoadmap: (payload: { targetRole: string; useGemini?: boolean }) =>
+    request<{ roadmap: CareerRoadmap }>('/api/roadmaps', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleRoadmapSkill: (
+    roadmapId: string,
+    payload: { skillName: string; completed: boolean; syncToProfile?: boolean }
+  ) =>
+    request<{
+      roadmap: CareerRoadmap;
+      profile: CandidateProfile | null;
+      recommendations?: RecommendationBreakdown[];
+      stats: DashboardStats;
+    }>(`/api/roadmaps/${roadmapId}/skills`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteRoadmap: (roadmapId: string) =>
+    request<{ ok: boolean }>(`/api/roadmaps/${roadmapId}`, { method: 'DELETE' }),
+
+  // 4. Smart Skill Gap Analysis
+  getSkillGap: (params?: { opportunityId?: string; category?: string }) => {
+    const qs = params
+      ? `?${new URLSearchParams(
+          Object.entries(params)
+            .filter(([, v]) => Boolean(v))
+            .map(([k, v]) => [k, String(v)])
+        )}`
+      : '';
+    return request<{ report: SkillGapReport }>(`/api/intelligence/skill-gap${qs}`);
+  },
+
+  addSkillFromGap: (payload: { skill: string; opportunityId?: string; category?: string }) =>
+    request<{
+      profile: CandidateProfile;
+      recommendations: RecommendationBreakdown[];
+      stats: DashboardStats;
+      report: SkillGapReport;
+    }>('/api/intelligence/skill-gap/add-skill', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // 5. Application Reminders
+  listReminders: () => request<{ reminders: ApplicationReminder[] }>('/api/applications/reminders'),
+
+  createReminder: (payload: { applicationId: string; title: string; dueAt: string }) =>
+    request<{ id: string; ok: boolean }>('/api/applications/reminders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  toggleReminder: (id: string, completed: boolean) =>
+    request<{ ok: boolean; completed: boolean }>(`/api/applications/reminders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ completed }),
+    }),
+
+  deleteReminder: (id: string) =>
+    request<{ ok: boolean }>(`/api/applications/reminders/${id}`, { method: 'DELETE' }),
+
+  // 6. Smart Job Alerts
+  getAlertsOverview: () =>
+    request<{
+      alerts: JobAlertRule[];
+      preferences: NotificationPreferences;
+      deadlines: DeadlineReminderItem[];
+    }>('/api/alerts'),
+
+  createAlert: (payload: {
+    name: string;
+    opportunityType: 'all' | 'job' | 'internship';
+    query?: string;
+    location?: string;
+    workMode?: string;
+    minCompensation?: number;
+    skills?: string[];
+    frequency?: 'instant' | 'daily' | 'weekly';
+  }) =>
+    request<{ id: string; ok: boolean }>('/api/alerts', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateAlert: (id: string, payload: { active?: boolean; frequency?: 'instant' | 'daily' | 'weekly' }) =>
+    request<{ ok: boolean }>(`/api/alerts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteAlert: (id: string) => request<{ ok: boolean }>(`/api/alerts/${id}`, { method: 'DELETE' }),
+
+  updateNotificationPreferences: (prefs: NotificationPreferences) =>
+    request<{ preferences: NotificationPreferences }>('/api/alerts/preferences', {
+      method: 'PUT',
+      body: JSON.stringify(prefs),
+    }),
+
+  scanAlerts: () =>
+    request<{ createdCount: number; notifications: NotificationItem[] }>('/api/alerts/scan', {
+      method: 'POST',
+    }),
+
+  // 8. Salary & Stipend Insights
+  getCompensationInsights: () =>
+    request<CompensationInsightsResponse>('/api/insights/compensation'),
+
+  // 11. Dashboard Progress
+  getDashboardProgress: () =>
+    request<{ progress: CareerProgressSummary }>('/api/dashboard/progress'),
+};
+
+export interface RecruiterInterviewRow {
+  id: string;
+  user_id: string;
+  opportunity_title: string;
+  round_name: string;
+  round_type: string;
+  status: string;
+  selected_date: string | null;
+  selected_time: string | null;
+  meeting_platform: string;
+  meeting_link: string;
+  candidate_name: string;
+}
+
+export const recruiterApi = {
+  getOverview: () =>
+    request<{
+      company: Company | null;
+      metrics: RecruiterDashboardMetrics;
+      opportunities: Opportunity[];
+      applicants: RecruiterApplicant[];
+      interviews: RecruiterInterviewRow[];
+    }>('/api/recruiter/overview'),
+
+  updateCompany: (payload: Partial<Company>) =>
+    request<{ company: Company }>('/api/recruiter/company', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  checkDuplicate: (title: string, type: 'job' | 'internship') =>
+    request<{ duplicates: { id: string; title: string; status: string; location: string }[] }>(
+      '/api/recruiter/opportunities/check-duplicate',
+      { method: 'POST', body: JSON.stringify({ title, type }) }
+    ),
+
+  createOpportunity: (payload: {
+    type: 'job' | 'internship';
+    title: string;
+    category: string;
+    workMode: string;
+    location: string;
+    experienceLevel: string;
+    employmentType?: string;
+    duration?: string;
+    compensationDisplay: string;
+    numericMin: number;
+    numericMax: number;
+    requiredSkills: string[];
+    niceToHaveSkills?: string[];
+    description: string;
+    keyResponsibilities?: string[];
+    requirements?: string[];
+    benefits?: string[];
+    openings: number;
+    validDays?: number;
+  }) =>
+    request<{
+      opportunities: Opportunity[];
+      metrics: RecruiterDashboardMetrics;
+      duplicateWarning: string[];
+    }>('/api/recruiter/opportunities', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateOpportunity: (id: string, payload: Record<string, unknown>) =>
+    request<{ opportunities: Opportunity[]; metrics: RecruiterDashboardMetrics }>(
+      `/api/recruiter/opportunities/${id}`,
+      { method: 'PUT', body: JSON.stringify(payload) }
+    ),
+
+  deleteOpportunity: (id: string) =>
+    request<{ opportunities: Opportunity[]; metrics: RecruiterDashboardMetrics }>(
+      `/api/recruiter/opportunities/${id}`,
+      { method: 'DELETE' }
+    ),
+
+  getCandidateProfile: (userId: string) =>
+    request<{ profile: CandidateProfile }>(`/api/recruiter/candidates/${userId}`),
+
+  updateApplicationStatus: (appId: string, status: ApplicationStatus, note?: string) =>
+    request<{ applicants: RecruiterApplicant[]; metrics: RecruiterDashboardMetrics }>(
+      `/api/recruiter/applications/${appId}/status`,
+      { method: 'PUT', body: JSON.stringify({ status, note }) }
+    ),
+
+  scheduleInterview: (
+    appId: string,
+    payload: {
+      roundName: string;
+      roundType: string;
+      selectedDate: string;
+      selectedTime: string;
+      meetingPlatform: string;
+      meetingLink?: string;
+      interviewerName?: string;
+      interviewerRole?: string;
+      notes?: string;
+      durationMinutes?: number;
+      targetTimestamp?: number;
+    }
+  ) =>
+    request<{
+      interviewId: string;
+      applicants: RecruiterApplicant[];
+      metrics: RecruiterDashboardMetrics;
+    }>(`/api/recruiter/applications/${appId}/schedule-interview`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+

@@ -90,3 +90,20 @@ export function clearSessionCookie(req: Request, res: Response): void {
   }
   res.setHeader('Set-Cookie', parts.join('; '));
 }
+
+export function isSafeHttpUrl(raw: string | null | undefined): boolean {
+  if (!raw || !raw.trim()) return true;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeHttpUrl(raw: string | null | undefined, fallback = ''): string {
+  const val = String(raw || '').trim();
+  if (!val) return fallback;
+  return isSafeHttpUrl(val) ? val : fallback;
+}
+

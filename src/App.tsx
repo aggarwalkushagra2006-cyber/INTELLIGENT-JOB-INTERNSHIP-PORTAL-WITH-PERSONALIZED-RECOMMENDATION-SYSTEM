@@ -17,6 +17,13 @@ import { SavedJobsView } from './components/SavedJobsView';
 import { ApplicationsView } from './components/ApplicationsView';
 import { ProfilePage } from './components/ProfilePage';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { ResumeIntelligenceView } from './components/ResumeIntelligenceView';
+import { MockInterviewView } from './components/MockInterviewView';
+import { CareerRoadmapView } from './components/CareerRoadmapView';
+import { SkillGapView } from './components/SkillGapView';
+import { JobAlertsView } from './components/JobAlertsView';
+import { SalaryInsightsView } from './components/SalaryInsightsView';
+import { RecruiterDashboardView } from './components/RecruiterDashboardView';
 import { ResumeBuilderModal } from './components/ResumeBuilderModal';
 import { ApplicationModal } from './components/ApplicationModal';
 import { OpportunityDetailsModal } from './components/OpportunityDetailsModal';
@@ -166,6 +173,8 @@ export default function App() {
       setActiveTab(preferredTab);
     } else if (data.user.role === 'admin') {
       setActiveTab('admin');
+    } else if (data.user.role === 'recruiter') {
+      setActiveTab('recruiter');
     } else {
       setActiveTab('dashboard');
     }
@@ -178,7 +187,13 @@ export default function App() {
         const me = await authApi.me();
         if (!active) return;
         if (me.authenticated && me.user) {
-          await hydrateWorkspace(me.user.role === 'admin' ? 'admin' : 'dashboard');
+          const defaultTab: NavTabType =
+            me.user.role === 'admin'
+              ? 'admin'
+              : me.user.role === 'recruiter'
+              ? 'recruiter'
+              : 'dashboard';
+          await hydrateWorkspace(defaultTab);
         }
       } catch {
         // Stay on AuthView if unauthenticated or offline
@@ -194,11 +209,20 @@ export default function App() {
   const handleAuthenticated = async (user: AuthUser) => {
     setBootstrapping(true);
     try {
-      await hydrateWorkspace(user.role === 'admin' ? 'admin' : 'dashboard');
+      const defaultTab: NavTabType =
+        user.role === 'admin'
+          ? 'admin'
+          : user.role === 'recruiter'
+          ? 'recruiter'
+          : 'dashboard';
+      await hydrateWorkspace(defaultTab);
       pushToast({
         type: 'success',
-        title: `Welcome back, ${user.name.split(' ')[0] || 'Candidate'}`,
-        message: 'Your workspace and AI recommendations are synced.',
+        title: `Welcome back, ${user.name.split(' ')[0] || 'User'}`,
+        message:
+          user.role === 'recruiter'
+            ? 'Your company hiring portal is ready.'
+            : 'Your workspace and AI recommendations are synced.',
       });
     } catch (err) {
       pushToast({
@@ -230,10 +254,9 @@ export default function App() {
       setInterviewSchedulerOpen(true);
       return;
     }
-    const wasAdmin = activeTab === 'admin';
+    const wasPortalMgmt = activeTab === 'admin' || activeTab === 'recruiter';
     setActiveTab(nextTab);
-    if (wasAdmin && nextTab !== 'admin') {
-      // Refresh opportunities list in case admin modified listings
+    if (wasPortalMgmt && nextTab !== 'admin' && nextTab !== 'recruiter') {
       portalApi.bootstrap().then((data) => {
         setOpportunities(data.opportunities);
         setStats(data.stats);
@@ -241,6 +264,32 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const handleProfileSynced = useCallback(
+    (payload: {
+      profile: CandidateProfile;
+      recommendations?: RecommendationBreakdown[];
+      stats: DashboardStats;
+    }) => {
+      setCandidateProfile(payload.profile);
+      if (payload.recommendations) {
+        setRecommendations(payload.recommendations);
+      }
+      setStats(payload.stats);
+    },
+    []
+  );
+
+  const notifySimple = useCallback(
+    (msg: string, tone: 'success' | 'info' | 'warning' = 'info') => {
+      pushToast({
+        type: tone === 'warning' ? 'error' : tone,
+        title: tone === 'success' ? 'Done' : tone === 'warning' ? 'Notice' : 'Update',
+        message: msg,
+      });
+    },
+    [pushToast]
+  );
 
   // Profile & Skills Actions
   const handleSaveProfile = async (updatedProfile: CandidateProfile) => {
@@ -728,6 +777,7 @@ export default function App() {
                 onApply={(opp) => setSelectedApplyOpportunity(opp)}
                 onViewDetails={(opp) => setSelectedDetailsOpportunity(opp)}
                 onToggleSave={handleToggleSave}
+                onNavigateTab={(tab) => handleTabChange(tab as NavTabType)}
               />
             )}
 
@@ -784,6 +834,59 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'resume-intelligence' && (
+              <ResumeIntelligenceView
+                candidateProfile={candidateProfile}
+                opportunities={opportunities}
+                onProfileSynced={handleProfileSynced}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'mock-interview' && (
+              <MockInterviewView
+                candidateProfile={candidateProfile}
+                opportunities={opportunities}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'career-roadmap' && (
+              <CareerRoadmapView
+                onProfileSynced={handleProfileSynced}
+                onNotify={pushToast}
+              />
+            )}
+
+            {activeTab === 'skill-gap' && (
+              <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <SkillGapView
+                  opportunities={opportunities}
+                  profile={candidateProfile}
+                  onProfileSynced={handleProfileSynced}
+                  onNotify={notifySimple}
+                  onNavigateRoadmap={() => handleTabChange('career-roadmap')}
+                />
+              </div>
+            )}
+
+            {activeTab === 'job-alerts' && (
+              <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <JobAlertsView
+                  opportunities={opportunities}
+                  onSelectOpportunity={(opp) => setSelectedDetailsOpportunity(opp)}
+                  onNotificationsUpdated={(list) => setNotifications(list)}
+                  onNotify={notifySimple}
+                />
+              </div>
+            )}
+
+            {activeTab === 'salary-insights' && (
+              <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <SalaryInsightsView />
+              </div>
+            )}
+
             {activeTab === 'saved' && (
               <SavedJobsView
                 savedOpportunities={savedOpportunities}
@@ -803,6 +906,8 @@ export default function App() {
                 onBrowseMore={() => handleTabChange('jobs')}
                 onViewDetails={(opp) => setSelectedDetailsOpportunity(opp)}
                 onWithdrawApplication={handleWithdrawApplication}
+                onOpenScheduler={() => handleOpenScheduler()}
+                onNotify={notifySimple}
               />
             )}
 
@@ -814,6 +919,20 @@ export default function App() {
                 onUploadResume={handleUploadResume}
                 onViewRecommendations={() => handleTabChange('recommendations')}
               />
+            )}
+
+            {activeTab === 'recruiter' && authUser.role === 'recruiter' && (
+              <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+                <RecruiterDashboardView
+                  onNotify={notifySimple}
+                  onOpportunitiesChanged={() => {
+                    portalApi.bootstrap().then((data) => {
+                      setOpportunities(data.opportunities);
+                      setStats(data.stats);
+                    }).catch(() => {});
+                  }}
+                />
+              </div>
             )}
 
             {activeTab === 'admin' && authUser.role === 'admin' && (
@@ -869,7 +988,13 @@ export default function App() {
               if (tab === 'resume') {
                 setResumeBuilderOpen(true);
               } else if (tab === 'home') {
-                handleTabChange(authUser.role === 'admin' ? 'admin' : 'dashboard');
+                handleTabChange(
+                  authUser.role === 'admin'
+                    ? 'admin'
+                    : authUser.role === 'recruiter'
+                    ? 'recruiter'
+                    : 'dashboard'
+                );
               } else {
                 handleTabChange(tab);
               }

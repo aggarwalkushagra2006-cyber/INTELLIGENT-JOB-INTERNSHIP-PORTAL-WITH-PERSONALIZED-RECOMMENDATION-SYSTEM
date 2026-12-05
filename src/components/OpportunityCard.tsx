@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Bookmark, ArrowUpRight, CheckCircle2, Clock } from 'lucide-react';
+import { MapPin, Bookmark, ArrowUpRight, CheckCircle2, Clock, BadgeCheck } from 'lucide-react';
 import type { Opportunity, RecommendationBreakdown } from '../types';
 import { CircularScoreRing } from './CircularScoreRing';
 
@@ -43,6 +43,11 @@ export const OpportunityCard: React.FC<OpportunityCardProps> = ({
                 <span className="font-bold text-[#5145E5] dark:text-indigo-400 truncate">
                   {opp.company}
                 </span>
+                {opp.companyVerified && (
+                  <span title="Verified Company" className="inline-flex shrink-0 text-emerald-500">
+                    <BadgeCheck className="w-3.5 h-3.5" aria-label="Verified Company" />
+                  </span>
+                )}
                 <span aria-hidden="true" className="text-[#CBD5E1] dark:text-slate-600">
                   ·
                 </span>

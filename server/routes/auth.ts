@@ -9,10 +9,11 @@ import {
   hashToken,
   setSessionCookie,
   verifyPassword,
+  sanitizeHttpUrl,
 } from '../security.ts';
 import { getCandidateProfileByUserId, listCompanies, listOpportunities } from '../dataAccess.ts';
 import { refreshUserRecommendationsInDb } from '../recommendationEngine.ts';
-import type { AuthUser } from '../../src/types/index.ts';
+import type { AuthUser, UserRole } from '../../src/types/index.ts';
 
 export interface AuthenticatedRequest extends Request {
   authUser?: AuthUser;
@@ -26,7 +27,7 @@ export function getSessionUser(req: Request): AuthUser | null {
     id: string;
     name: string;
     email: string;
-    role: 'candidate' | 'admin';
+    role: UserRole;
     avatar_url: string;
     is_active: number;
     expires_at: string;
@@ -44,12 +45,30 @@ export function getSessionUser(req: Request): AuthUser | null {
     return null;
   }
 
+  let companyId: string | undefined;
+  let companyName: string | undefined;
+  if (row.role === 'recruiter') {
+    const rec = queryOne<{ company_id: string; company_name: string }>(
+      `SELECT rp.company_id, c.name as company_name
+       FROM recruiter_profiles rp
+       JOIN companies c ON rp.company_id = c.id
+       WHERE rp.user_id = ?`,
+      [row.id]
+    );
+    if (rec) {
+      companyId = rec.company_id;
+      companyName = rec.company_name;
+    }
+  }
+
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     role: row.role,
     avatarUrl: row.avatar_url || '',
+    companyId,
+    companyName,
   };
 }
 
@@ -57,6 +76,24 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   const user = getSessionUser(req);
   if (!user) {
     res.status(401).json({ error: 'Authentication required. Please sign in.' });
+    return;
+  }
+  req.authUser = user;
+  next();
+}
+
+export function requireRecruiter(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  const user = getSessionUser(req);
+  if (!user) {
+    res.status(401).json({ error: 'Recruiter authentication required.' });
+    return;
+  }
+  if (user.role !== 'recruiter') {
+    res.status(403).json({ error: 'Recruiter privileges required for this workspace.' });
+    return;
+  }
+  if (!user.companyId) {
+    res.status(403).json({ error: 'No company profile linked to this recruiter account.' });
     return;
   }
   req.authUser = user;
@@ -213,7 +250,7 @@ export function createAuthRouter(): Router {
       name: string;
       email: string;
       password_hash: string;
-      role: 'candidate' | 'admin';
+      role: UserRole;
       avatar_url: string;
       is_active: number;
     }>('SELECT * FROM users WHERE email = ?', [cleanEmail]);
@@ -228,12 +265,168 @@ export function createAuthRouter(): Router {
       return;
     }
 
+    let companyId: string | undefined;
+    let companyName: string | undefined;
+    if (row.role === 'recruiter') {
+      const rec = queryOne<{ company_id: string; company_name: string }>(
+        `SELECT rp.company_id, c.name as company_name
+         FROM recruiter_profiles rp
+         JOIN companies c ON rp.company_id = c.id
+         WHERE rp.user_id = ?`,
+        [row.id]
+      );
+      if (rec) {
+        companyId = rec.company_id;
+        companyName = rec.company_name;
+      }
+    }
+
     const user: AuthUser = {
       id: row.id,
       name: row.name,
       email: row.email,
       role: row.role,
       avatarUrl: row.avatar_url || '',
+      companyId,
+      companyName,
+    };
+    const token = createSessionForUser(req, res, user);
+    res.json({ user, token });
+  });
+
+  // Recruiter & Company Registration (company starts unverified pending Admin review)
+  router.post('/recruiter-register', (req: Request, res: Response) => {
+    const b = req.body || {};
+    const cleanName = String(b.name || '').trim();
+    const cleanEmail = String(b.email || '').trim().toLowerCase();
+    const cleanPassword = String(b.password || '');
+    const companyName = String(b.companyName || '').trim();
+    const industry = String(b.industry || 'Technology').trim();
+    const headquarters = String(b.headquarters || 'Bengaluru, Karnataka').trim();
+    const website = sanitizeHttpUrl(b.website, '');
+    const jobTitle = String(b.jobTitle || 'Talent Acquisition Lead').trim();
+
+    if (cleanName.length < 2) {
+      res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      res.status(400).json({ error: 'Please enter a valid work email address.' });
+      return;
+    }
+    if (cleanPassword.length < 6) {
+      res.status(400).json({ error: 'Password must be at least 6 characters.' });
+      return;
+    }
+    if (companyName.length < 2) {
+      res.status(400).json({ error: 'Please enter your company name.' });
+      return;
+    }
+
+    const existingUser = queryOne<{ id: string }>('SELECT id FROM users WHERE email = ?', [cleanEmail]);
+    if (existingUser) {
+      res.status(409).json({ error: 'An account with this email already exists.' });
+      return;
+    }
+    const existingCompany = queryOne<{ id: string }>(
+      'SELECT id FROM companies WHERE LOWER(name) = LOWER(?)',
+      [companyName]
+    );
+    if (existingCompany) {
+      res.status(409).json({
+        error: 'A company with this name is already registered. Please contact an administrator or use a distinct organization name.',
+      });
+      return;
+    }
+
+    const userId = `rec-${crypto.randomUUID().slice(0, 12)}`;
+    const companyId = `comp-${crypto.randomUUID().slice(0, 8)}`;
+    const now = new Date().toISOString();
+    const passwordHash = hashPassword(cleanPassword);
+    const logoText = companyName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || companyName.slice(0, 2).toUpperCase();
+
+    runTransaction(() => {
+      execute(
+        `INSERT INTO users (id, name, email, password_hash, role, avatar_url, is_active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'recruiter', '', 1, ?, ?)`,
+        [userId, cleanName, cleanEmail, passwordHash, now, now]
+      );
+      execute(
+        `INSERT INTO companies (
+          id, name, logo_text, brand_color, industry, website, headquarters, description,
+          hr_name, hr_role, hr_email, verified, created_at
+        ) VALUES (?, ?, ?, '#5145E5', ?, ?, ?, ?, ?, ?, ?, 0, ?)`,
+        [
+          companyId,
+          companyName,
+          logoText,
+          industry,
+          website,
+          headquarters,
+          String(b.description || `${companyName} hiring workspace on CareerOrbit AI.`).trim(),
+          cleanName,
+          jobTitle,
+          cleanEmail,
+          now,
+        ]
+      );
+      execute(
+        `INSERT INTO recruiter_profiles (user_id, company_id, job_title, phone, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+        [userId, companyId, jobTitle, String(b.phone || '').trim(), now]
+      );
+    });
+
+    const user: AuthUser = {
+      id: userId,
+      name: cleanName,
+      email: cleanEmail,
+      role: 'recruiter',
+      avatarUrl: '',
+      companyId,
+      companyName,
+    };
+    const token = createSessionForUser(req, res, user);
+    res.status(201).json({ user, token });
+  });
+
+  // Non-privileged Demo Recruiter Quick Session (Razorpay hiring workspace)
+  router.post('/demo-recruiter', (req: Request, res: Response) => {
+    const row = queryOne<{
+      id: string;
+      name: string;
+      email: string;
+      role: UserRole;
+      avatar_url: string;
+      is_active: number;
+    }>("SELECT id, name, email, role, avatar_url, is_active FROM users WHERE id = 'usr-recruiter-demo'");
+
+    if (!row || !row.is_active) {
+      res.status(404).json({ error: 'Demo recruiter account is unavailable. Please register a company account.' });
+      return;
+    }
+
+    const rec = queryOne<{ company_id: string; company_name: string }>(
+      `SELECT rp.company_id, c.name as company_name
+       FROM recruiter_profiles rp
+       JOIN companies c ON rp.company_id = c.id
+       WHERE rp.user_id = ?`,
+      [row.id]
+    );
+
+    const user: AuthUser = {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      role: 'recruiter',
+      avatarUrl: row.avatar_url || '',
+      companyId: rec?.company_id,
+      companyName: rec?.company_name,
     };
     const token = createSessionForUser(req, res, user);
     res.json({ user, token });
@@ -245,7 +438,7 @@ export function createAuthRouter(): Router {
       id: string;
       name: string;
       email: string;
-      role: 'candidate' | 'admin';
+      role: UserRole;
       avatar_url: string;
       is_active: number;
     }>("SELECT id, name, email, role, avatar_url, is_active FROM users WHERE id = 'usr-candidate-demo'");

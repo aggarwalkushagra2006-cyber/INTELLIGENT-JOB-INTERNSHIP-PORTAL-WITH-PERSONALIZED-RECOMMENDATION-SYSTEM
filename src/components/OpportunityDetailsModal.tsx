@@ -13,6 +13,7 @@ import {
   Check,
   Gift,
   ListChecks,
+  BadgeCheck,
 } from 'lucide-react';
 import type { CandidateProfile, Opportunity, RecommendationBreakdown } from '../types';
 import { calculateSkillMatch } from '../utils/recommendationEngine';
@@ -84,6 +85,12 @@ export const OpportunityDetailsModal: React.FC<OpportunityDetailsModalProps> = (
             <div>
               <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
                 <span className="font-bold text-[#5145E5] dark:text-indigo-400">{opportunity.company}</span>
+                {opportunity.companyVerified && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                    <BadgeCheck className="w-3 h-3" />
+                    Verified
+                  </span>
+                )}
                 <span className="text-[#CBD5E1]">·</span>
                 <span className="capitalize font-semibold text-[#06B6D4]">{opportunity.type}</span>
                 <span className="text-[#CBD5E1]">·</span>

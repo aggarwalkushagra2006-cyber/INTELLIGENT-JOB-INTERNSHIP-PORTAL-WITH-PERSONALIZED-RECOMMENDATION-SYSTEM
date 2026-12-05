@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
   GraduationCap,
@@ -11,6 +11,13 @@ import {
   TrendingUp,
   Clock,
   Bookmark,
+  Activity,
+  Target,
+  Mic,
+  Map as MapIcon,
+  FileSearch,
+  BellRing,
+  IndianRupee,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -25,12 +32,14 @@ import {
 import type {
   Application,
   CandidateProfile,
+  CareerProgressSummary,
   DashboardStats,
   InterviewSlot,
   Opportunity,
   RecommendationBreakdown,
   ScheduledInterview,
 } from '../types';
+import { intelligenceApi } from '../services/api';
 import { rankOpportunities } from '../utils/recommendationEngine';
 import { UpcomingInterviewsSection } from './UpcomingInterviewsSection';
 import { Ambient3DScene } from './Ambient3DScene';
@@ -59,6 +68,7 @@ interface DashboardViewProps {
   onApply: (opp: Opportunity) => void;
   onViewDetails: (opp: Opportunity) => void;
   onToggleSave: (oppId: string) => void;
+  onNavigateTab?: (tab: string) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -83,7 +93,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onApply,
   onViewDetails,
   onToggleSave,
+  onNavigateTab,
 }) => {
+  const [progress, setProgress] = useState<CareerProgressSummary | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    intelligenceApi
+      .getDashboardProgress()
+      .then((res) => {
+        if (mounted) setProgress(res.progress);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [applications.length, candidateProfile.skills.length]);
+
   const rankedAll = useMemo(
     () =>
       rankOpportunities(
@@ -279,8 +305,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </button>
           </div>
 
-          <div className="h-56 w-full">
-            <ResponsiveContainer width="100%" height="100%">
+          {applications.filter((a) => a.status !== 'Withdrawn').length === 0 ? (
+            <div className="h-56 w-full rounded-xl bg-[#F7F8FF] dark:bg-slate-800/40 flex flex-col items-center justify-center text-center p-6">
+              <FileCheck2 className="w-8 h-8 text-[#5145E5]/60 mb-2" />
+              <div className="text-sm font-bold text-[#172033] dark:text-white">
+                No active applications yet
+              </div>
+              <p className="text-xs text-[#64748B] dark:text-slate-400 mt-1 max-w-xs">
+                Apply to recommended jobs or internships to track your real-time pipeline stages here.
+              </p>
+            </div>
+          ) : (
+            <div className="h-56 w-full">
+              <ResponsiveContainer width="100%" height="100%">
               <BarChart data={pipelineChartData} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E7E9F4" vertical={false} />
                 <XAxis
@@ -311,6 +348,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
         </div>
 
         {/* Profile Completion & Skills Overview */}
@@ -372,6 +410,127 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
       </section>
+
+      {/* AI Career Intelligence Quick Launchers */}
+      {onNavigateTab && (
+        <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          {[
+            { tab: 'resume-intelligence', label: 'ATS Resume AI', icon: FileSearch, value: progress?.latestAtsScore !== null && progress?.latestAtsScore !== undefined ? `${progress.latestAtsScore}%` : 'Scan', color: 'text-[#5145E5]' },
+            { tab: 'mock-interview', label: 'Mock Interview', icon: Mic, value: progress?.avgMockScore !== null && progress?.avgMockScore !== undefined ? `${progress.avgMockScore}% avg` : 'Practice', color: 'text-[#7C3AED]' },
+            { tab: 'career-roadmap', label: 'Career Roadmap', icon: MapIcon, value: progress?.roadmapTargetRole ? `${progress.roadmapReadiness}% ready` : 'Build', color: 'text-[#06B6D4]' },
+            { tab: 'skill-gap', label: 'Skill Gap AI', icon: Target, value: 'Analyze', color: 'text-emerald-600' },
+            { tab: 'job-alerts', label: 'Job Alerts', icon: BellRing, value: progress ? `${progress.activeAlertsCount} active` : 'Manage', color: 'text-amber-600' },
+            { tab: 'salary-insights', label: 'Salary Insights', icon: IndianRupee, value: 'Explore', color: 'text-sky-600' },
+          ].map((tool) => {
+            const Icon = tool.icon;
+            return (
+              <button
+                key={tool.tab}
+                type="button"
+                onClick={() => onNavigateTab(tool.tab)}
+                className="saas-card saas-card-hover rounded-2xl p-3.5 text-left flex items-center gap-3 cursor-pointer"
+              >
+                <div className={`w-9 h-9 rounded-xl bg-[#F7F8FF] dark:bg-slate-800 flex items-center justify-center shrink-0 ${tool.color}`}>
+                  <Icon className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#172033] dark:text-white truncate">
+                    {tool.label}
+                  </div>
+                  <div className="text-[11px] text-[#64748B] dark:text-slate-400 tabular-nums truncate">
+                    {tool.value}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {/* Career Insights + Recent Activity Feed */}
+      {progress && (progress.insights.length > 0 || progress.recentActivity.length > 0) && (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 saas-card rounded-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#7C3AED]" />
+                <span>Personalized Career Insights</span>
+              </h2>
+              {progress.roadmapTargetRole && (
+                <span className="text-xs font-semibold text-[#5145E5] dark:text-indigo-400 tabular-nums">
+                  {progress.roadmapTargetRole} · {progress.roadmapReadiness}% ready
+                </span>
+              )}
+            </div>
+            {progress.insights.length === 0 ? (
+              <p className="text-xs text-[#64748B]">
+                Your profile, resume, and career roadmap are up to date.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {progress.insights.slice(0, 4).map((ins, idx) => (
+                  <div
+                    key={`${ins.title}-${idx}`}
+                    className="p-3.5 rounded-xl bg-[#F7F8FF] dark:bg-slate-800/60 border border-[#E7E9F4] dark:border-slate-700/70 flex flex-col justify-between gap-2.5"
+                  >
+                    <div>
+                      <div className="text-xs font-bold text-[#172033] dark:text-white">
+                        {ins.title}
+                      </div>
+                      <p className="text-[11px] text-[#64748B] dark:text-slate-400 mt-1 leading-relaxed">
+                        {ins.detail}
+                      </p>
+                    </div>
+                    {onNavigateTab && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigateTab(ins.actionTab)}
+                        className="text-[11px] font-bold text-[#5145E5] dark:text-indigo-400 hover:underline inline-flex items-center gap-1 self-start cursor-pointer"
+                      >
+                        <span>{ins.actionLabel}</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-5 saas-card rounded-2xl p-6 space-y-4">
+            <h2 className="text-base font-bold text-[#172033] dark:text-white flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[#06B6D4]" />
+              <span>Recent Activity</span>
+            </h2>
+            {progress.recentActivity.length === 0 ? (
+              <p className="text-xs text-[#64748B]">
+                No activity logged yet. Start by applying to a role or running a mock interview.
+              </p>
+            ) : (
+              <div className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                {progress.recentActivity.slice(0, 6).map((act) => (
+                  <div
+                    key={act.id}
+                    className="flex items-start justify-between gap-3 text-xs pb-2.5 border-b border-[#E7E9F4]/70 dark:border-slate-800 last:border-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-[#172033] dark:text-white truncate">
+                        {act.title}
+                      </div>
+                      <div className="text-[11px] text-[#64748B] dark:text-slate-400 truncate mt-0.5">
+                        {act.description}
+                      </div>
+                    </div>
+                    <span className="text-[10px] text-[#64748B] whitespace-nowrap shrink-0">
+                      {act.timestamp}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Upcoming Interviews Section (Preserved Countdown Timer & Prep Tips) */}
       <UpcomingInterviewsSection

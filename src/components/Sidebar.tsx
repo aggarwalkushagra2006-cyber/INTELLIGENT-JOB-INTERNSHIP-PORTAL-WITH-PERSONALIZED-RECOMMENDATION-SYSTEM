@@ -17,6 +17,13 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
+  FileSearch,
+  Mic,
+  Map as MapIcon,
+  Target,
+  BellRing,
+  IndianRupee,
+  Building2,
 } from 'lucide-react';
 import type { CandidateProfile, UserRole } from '../types';
 
@@ -25,11 +32,18 @@ export type NavTabType =
   | 'jobs'
   | 'internships'
   | 'recommendations'
+  | 'resume-intelligence'
+  | 'mock-interview'
+  | 'career-roadmap'
+  | 'skill-gap'
+  | 'job-alerts'
+  | 'salary-insights'
   | 'saved'
   | 'applications'
   | 'ai-assistant'
   | 'interviews'
   | 'profile'
+  | 'recruiter'
   | 'admin'
   | 'settings';
 
@@ -77,10 +91,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'jobs' as NavTabType, label: 'Jobs', icon: Briefcase, badge: null },
     { id: 'internships' as NavTabType, label: 'Internships', icon: GraduationCap, badge: null },
     { id: 'recommendations' as NavTabType, label: 'AI Recommendations', icon: Sparkles, badge: 'AI' },
-    { id: 'ai-assistant' as NavTabType, label: 'AI Copilot & Resume', icon: Bot, badge: null },
     { id: 'saved' as NavTabType, label: 'Saved', icon: Bookmark, badge: savedJobsCount > 0 ? String(savedJobsCount) : null },
     { id: 'applications' as NavTabType, label: 'Applications', icon: FileCheck2, badge: applicationsCount > 0 ? String(applicationsCount) : null },
+    { id: 'job-alerts' as NavTabType, label: 'Smart Job Alerts', icon: BellRing, badge: null },
+    { id: 'salary-insights' as NavTabType, label: 'Salary Insights', icon: IndianRupee, badge: null },
     { id: 'profile' as NavTabType, label: 'Profile', icon: User, badge: `${profileCompletionPercentage}%` },
+    { id: 'settings' as NavTabType, label: 'Settings', icon: Settings, badge: null },
+  ];
+
+  const candidateAiNav = [
+    { id: 'resume-intelligence' as NavTabType, label: 'ATS Resume AI', icon: FileSearch },
+    { id: 'mock-interview' as NavTabType, label: 'Mock Interview', icon: Mic },
+    { id: 'career-roadmap' as NavTabType, label: 'Career Roadmap', icon: MapIcon },
+    { id: 'skill-gap' as NavTabType, label: 'Skill Gap Analysis', icon: Target },
+    { id: 'ai-assistant' as NavTabType, label: 'AI Copilot Chat', icon: Bot },
+  ];
+
+  const recruiterNav = [
+    { id: 'recruiter' as NavTabType, label: 'Recruiter Portal', icon: Building2, badge: null },
+    { id: 'jobs' as NavTabType, label: 'Portal Jobs', icon: Briefcase, badge: null },
+    { id: 'internships' as NavTabType, label: 'Portal Internships', icon: GraduationCap, badge: null },
+    { id: 'salary-insights' as NavTabType, label: 'Salary Insights', icon: IndianRupee, badge: null },
     { id: 'settings' as NavTabType, label: 'Settings', icon: Settings, badge: null },
   ];
 
@@ -88,10 +119,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'admin' as NavTabType, label: 'Admin Console', icon: ShieldCheck, badge: null },
     { id: 'jobs' as NavTabType, label: 'Browse Jobs', icon: Briefcase, badge: null },
     { id: 'internships' as NavTabType, label: 'Browse Internships', icon: GraduationCap, badge: null },
+    { id: 'salary-insights' as NavTabType, label: 'Salary Insights', icon: IndianRupee, badge: null },
     { id: 'settings' as NavTabType, label: 'Settings', icon: Settings, badge: null },
   ];
 
-  const navItems = userRole === 'admin' ? adminNav : candidateNav;
+  const navItems =
+    userRole === 'admin' ? adminNav : userRole === 'recruiter' ? recruiterNav : candidateNav;
 
   const sidebarContent = (
     <aside
@@ -103,7 +136,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="h-16 flex items-center justify-between px-4 border-b border-[#E7E9F4] dark:border-slate-800">
         <button
           onClick={() => {
-            setActiveTab(userRole === 'admin' ? 'admin' : 'dashboard');
+            setActiveTab(
+              userRole === 'admin' ? 'admin' : userRole === 'recruiter' ? 'recruiter' : 'dashboard'
+            );
             setMobileOpen(false);
           }}
           className="flex items-center gap-3 overflow-hidden text-left cursor-pointer"
@@ -117,7 +152,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 CareerOrbit <span className="text-[#5145E5] dark:text-indigo-400">AI</span>
               </span>
               <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
-                {userRole === 'admin' ? 'Admin Control Center' : 'Career Intelligence'}
+                {userRole === 'admin'
+                  ? 'Admin Control Center'
+                  : userRole === 'recruiter'
+                  ? 'Recruiter & Company Portal'
+                  : 'Career Intelligence'}
               </span>
             </div>
           )}
@@ -147,7 +186,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
             collapsed ? 'text-center' : ''
           }`}
         >
-          {collapsed ? '•••' : userRole === 'admin' ? 'Administration' : 'Workspace'}
+          {collapsed
+            ? '•••'
+            : userRole === 'admin'
+            ? 'Administration'
+            : userRole === 'recruiter'
+            ? 'Hiring Portal'
+            : 'Workspace'}
         </div>
 
         {navItems.map((item) => {
@@ -184,7 +229,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
 
-        {userRole !== 'admin' && (
+        {userRole === 'candidate' && (
+          <div className="pt-3 mt-3 border-t border-[#E7E9F4] dark:border-slate-800 space-y-1">
+            <div
+              className={`px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500 ${
+                collapsed ? 'text-center' : ''
+              }`}
+            >
+              {collapsed ? 'AI' : 'AI Intelligence'}
+            </div>
+            {candidateAiNav.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileOpen(false);
+                  }}
+                  title={collapsed ? item.label : undefined}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-gradient-to-r from-[#5145E5] to-[#7C3AED] text-white shadow-sm'
+                      : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800/70 hover:text-[#172033] dark:hover:text-white'
+                  } ${collapsed ? 'justify-center px-2' : ''}`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {userRole === 'candidate' && (
           <div className="pt-3 mt-3 border-t border-[#E7E9F4] dark:border-slate-800 space-y-1">
             <div
               className={`px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500 ${
@@ -248,7 +327,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom User & Sign Out */}
       <div className="p-3 border-t border-[#E7E9F4] dark:border-slate-800 space-y-2">
-        {userRole !== 'admin' && (
+        {userRole === 'candidate' && (
           <div
             onClick={() => {
               setActiveTab('profile');

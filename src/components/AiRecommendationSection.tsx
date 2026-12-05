@@ -7,9 +7,11 @@ import {
   ArrowUpRight,
   Cpu,
   TrendingUp,
+  MapPin,
 } from 'lucide-react';
 import type { CandidateProfile, Opportunity, RecommendationBreakdown } from '../types';
 import { rankOpportunities } from '../utils/recommendationEngine';
+import { extractStateFromLocation, REMOTE_STATE_LABEL } from '../utils/locationStates';
 import { Ambient3DScene } from './Ambient3DScene';
 import { CircularScoreRing } from './CircularScoreRing';
 
@@ -37,18 +39,36 @@ export const AiRecommendationSection: React.FC<AiRecommendationSectionProps> = (
   onOpenProfile,
 }) => {
   const [filterType, setFilterType] = useState<'all' | 'job' | 'internship'>('all');
+  const [stateFilter, setStateFilter] = useState<string>('All');
 
-  const ranked = useMemo(
-    () =>
-      rankOpportunities(
-        opportunities,
-        candidateProfile.skills || [],
-        filterType,
-        candidateProfile,
-        recommendations
-      ),
-    [opportunities, candidateProfile, filterType, recommendations]
-  );
+  const stateOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    opportunities
+      .filter((o) => (o.status || 'active') === 'active' && (filterType === 'all' || o.type === filterType))
+      .forEach((o) => {
+        const st = extractStateFromLocation(o.location);
+        counts.set(st, (counts.get(st) || 0) + 1);
+      });
+    return Array.from(counts.entries())
+      .sort((a, b) => {
+        if (a[0] === REMOTE_STATE_LABEL) return 1;
+        if (b[0] === REMOTE_STATE_LABEL) return -1;
+        return a[0].localeCompare(b[0]);
+      })
+      .map(([state, count]) => ({ state, count }));
+  }, [opportunities, filterType]);
+
+  const ranked = useMemo(() => {
+    const list = rankOpportunities(
+      opportunities,
+      candidateProfile.skills || [],
+      filterType,
+      candidateProfile,
+      recommendations
+    );
+    if (stateFilter === 'All') return list;
+    return list.filter(({ opportunity }) => extractStateFromLocation(opportunity.location) === stateFilter);
+  }, [opportunities, candidateProfile, filterType, stateFilter, recommendations]);
 
   const appliedSet = useMemo(() => new Set(appliedOpportunityIds), [appliedOpportunityIds]);
   const savedSet = useMemo(() => new Set(savedOpportunityIds), [savedOpportunityIds]);
@@ -102,6 +122,22 @@ export const AiRecommendationSection: React.FC<AiRecommendationSectionProps> = (
                 {t === 'all' ? 'All Roles' : `${t}s`}
               </button>
             ))}
+            <div className="relative">
+              <MapPin className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5145E5] pointer-events-none" />
+              <select
+                aria-label="Filter recommendations by state"
+                value={stateFilter}
+                onChange={(e) => setStateFilter(e.target.value)}
+                className="pl-7 pr-3 py-2 rounded-xl text-xs font-bold bg-white/95 dark:bg-slate-800 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-700 focus:outline-none focus:border-[#5145E5] cursor-pointer"
+              >
+                <option value="All">All States</option>
+                {stateOptions.map(({ state, count }) => (
+                  <option key={state} value={state}>
+                    {state} ({count})
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               type="button"
               onClick={onOpenProfile}

@@ -82,10 +82,19 @@ export function listCompanies(): Company[] {
 export function listOpportunities(options?: {
   type?: 'job' | 'internship' | 'all';
   includeInactive?: boolean;
+  companyId?: string;
 }): Opportunity[] {
   const includeInactive = options?.includeInactive ?? false;
   const typeFilter = options?.type ?? 'all';
-  const statusClause = includeInactive ? '' : "WHERE t.status = 'active'";
+  const companyId = options?.companyId;
+  const clauses: string[] = [];
+  const params: string[] = [];
+  if (!includeInactive) clauses.push("t.status = 'active'");
+  if (companyId) {
+    clauses.push('t.company_id = ?');
+    params.push(companyId);
+  }
+  const whereClause = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
   const results: Opportunity[] = [];
 
   const getApplicantCount = (oppId: string) => {
@@ -123,15 +132,17 @@ export function listOpportunities(options?: {
       company_name: string;
       logo_text: string;
       brand_color: string;
+      company_verified: number;
       hr_name: string;
       hr_role: string;
       hr_email: string;
     }>(
-      `SELECT t.*, c.name as company_name, c.logo_text, c.brand_color, c.hr_name, c.hr_role, c.hr_email
+      `SELECT t.*, c.name as company_name, c.logo_text, c.brand_color, c.verified as company_verified, c.hr_name, c.hr_role, c.hr_email
        FROM jobs t
        JOIN companies c ON t.company_id = c.id
-       ${statusClause}
-       ORDER BY t.posted_at DESC`
+       ${whereClause}
+       ORDER BY t.posted_at DESC`,
+      params
     );
 
     for (const j of jobRows) {
@@ -142,6 +153,7 @@ export function listOpportunities(options?: {
         company: j.company_name,
         companyLogoText: j.logo_text,
         companyColor: j.brand_color,
+        companyVerified: Boolean(j.company_verified),
         type: 'job',
         category: j.category,
         employmentType: j.employment_type,
@@ -203,15 +215,17 @@ export function listOpportunities(options?: {
       company_name: string;
       logo_text: string;
       brand_color: string;
+      company_verified: number;
       hr_name: string;
       hr_role: string;
       hr_email: string;
     }>(
-      `SELECT t.*, c.name as company_name, c.logo_text, c.brand_color, c.hr_name, c.hr_role, c.hr_email
+      `SELECT t.*, c.name as company_name, c.logo_text, c.brand_color, c.verified as company_verified, c.hr_name, c.hr_role, c.hr_email
        FROM internships t
        JOIN companies c ON t.company_id = c.id
-       ${statusClause}
-       ORDER BY t.posted_at DESC`
+       ${whereClause}
+       ORDER BY t.posted_at DESC`,
+      params
     );
 
     for (const i of intRows) {
@@ -222,6 +236,7 @@ export function listOpportunities(options?: {
         company: i.company_name,
         companyLogoText: i.logo_text,
         companyColor: i.brand_color,
+        companyVerified: Boolean(i.company_verified),
         type: 'internship',
         category: i.category,
         employmentType: 'Internship',
@@ -555,12 +570,17 @@ export function getDashboardStatsForUser(userId: string): DashboardStats {
 
 export function getAdminMetrics(): AdminDashboardMetrics {
   const totalUsers = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM users WHERE role = 'candidate'")?.cnt || 0;
+  const totalRecruiters = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM users WHERE role = 'recruiter'")?.cnt || 0;
   const activeJobs = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM jobs WHERE status = 'active'")?.cnt || 0;
   const activeInternships = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM internships WHERE status = 'active'")?.cnt || 0;
   const closedJobs = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM jobs WHERE status != 'active'")?.cnt || 0;
   const closedInts = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM internships WHERE status != 'active'")?.cnt || 0;
+  const in14DaysIso = new Date(Date.now() + 14 * 86400000).toISOString();
+  const expJobs = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM jobs WHERE status = 'active' AND expires_at <= ?", [in14DaysIso])?.cnt || 0;
+  const expInts = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM internships WHERE status = 'active' AND expires_at <= ?", [in14DaysIso])?.cnt || 0;
   const totalApplications = queryOne<{ cnt: number }>('SELECT COUNT(*) as cnt FROM applications')?.cnt || 0;
   const totalCompanies = queryOne<{ cnt: number }>('SELECT COUNT(*) as cnt FROM companies')?.cnt || 0;
+  const unverifiedCompanies = queryOne<{ cnt: number }>('SELECT COUNT(*) as cnt FROM companies WHERE verified = 0')?.cnt || 0;
   const openReports = queryOne<{ cnt: number }>("SELECT COUNT(*) as cnt FROM reported_opportunities WHERE status = 'open'")?.cnt || 0;
 
   const statusRows = queryAll<{ status: string; count: number }>(
@@ -586,9 +606,12 @@ export function getAdminMetrics(): AdminDashboardMetrics {
 
   return {
     totalUsers,
+    totalRecruiters,
     activeJobs,
     activeInternships,
     closedOrExpired: closedJobs + closedInts,
+    expiringSoon: expJobs + expInts,
+    unverifiedCompanies,
     totalApplications,
     totalCompanies,
     openReports,

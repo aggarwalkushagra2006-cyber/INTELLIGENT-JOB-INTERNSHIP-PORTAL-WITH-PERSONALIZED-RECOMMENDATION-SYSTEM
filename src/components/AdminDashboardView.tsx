@@ -10,6 +10,9 @@ import {
   Trash2,
   CheckCircle2,
   RefreshCw,
+  BadgeCheck,
+  Clock,
+  Copy,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,19 +29,21 @@ import type {
   Application,
   ApplicationStatus,
   Company,
+  DuplicateOpportunityPair,
   Opportunity,
   OpportunityReport,
 } from '../types';
 
 export const AdminDashboardView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'opportunities' | 'companies' | 'applications' | 'users' | 'reports'
+    'overview' | 'opportunities' | 'companies' | 'applications' | 'users' | 'reports' | 'duplicates'
   >('overview');
 
   const [metrics, setMetrics] = useState<AdminDashboardMetrics | null>(null);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [reports, setReports] = useState<OpportunityReport[]>([]);
+  const [duplicates, setDuplicates] = useState<DuplicateOpportunityPair[]>([]);
   const [applications, setApplications] = useState<Application[]>([]);
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,6 +91,7 @@ export const AdminDashboardView: React.FC = () => {
       setOpportunities(ov.opportunities);
       setCompanies(ov.companies);
       setReports(ov.reports);
+      setDuplicates(ov.duplicates || []);
       setApplications(appRes.applications);
       setUsers(usrRes.users);
       if (!oppForm.companyId && ov.companies[0]) {
@@ -183,6 +189,34 @@ export const AdminDashboardView: React.FC = () => {
     notify(closeOpportunity ? 'Report resolved & listing closed.' : `Report marked ${status}.`);
   };
 
+  const handleExpirySweep = async () => {
+    const res = await adminApi.runExpiryCheck();
+    setOpportunities(res.opportunities);
+    setMetrics(res.metrics);
+    notify(
+      res.expiredCount > 0
+        ? `Marked ${res.expiredCount} past-due listing(s) as expired.`
+        : 'All active listings are within their valid expiry window.'
+    );
+  };
+
+  const handleRenewOpp = async (opp: Opportunity) => {
+    const res = await adminApi.renewOpportunity(opp.id, 30);
+    setOpportunities(res.opportunities);
+    setMetrics(res.metrics);
+    notify(`Extended "${opp.title}" by 30 days.`);
+  };
+
+  const handleToggleCompanyVerified = async (company: Company) => {
+    const res = await adminApi.updateCompany(company.id, { verified: !company.verified });
+    setCompanies(res.companies);
+    notify(
+      !company.verified
+        ? `Verified "${company.name}" — badge is now live across listings.`
+        : `Revoked verification badge for "${company.name}".`
+    );
+  };
+
   return (
     <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
@@ -228,6 +262,7 @@ export const AdminDashboardView: React.FC = () => {
             { id: 'applications', label: `Applications (${applications.length})` },
             { id: 'users', label: `Users (${users.length})` },
             { id: 'reports', label: `Reports (${reports.filter((r) => r.status === 'open').length} Open)` },
+            { id: 'duplicates', label: `Duplicates (${duplicates.length})` },
           ] as const
         ).map((tab) => (
           <button
@@ -306,7 +341,14 @@ export const AdminDashboardView: React.FC = () => {
       {/* 2. Manage Jobs & Internships */}
       {activeTab === 'opportunities' && (
         <div className="space-y-4">
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              onClick={handleExpirySweep}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E7E9F4] dark:border-slate-700 bg-white dark:bg-slate-900 text-[#172033] dark:text-slate-200 text-xs font-bold cursor-pointer hover:border-[#5145E5]"
+            >
+              <Clock className="w-4 h-4 text-amber-500" />
+              <span>Check Expired</span>
+            </button>
             <button
               onClick={() => setShowNewOpp(!showNewOpp)}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#5145E5] text-white text-xs font-bold cursor-pointer"
@@ -420,6 +462,13 @@ export const AdminDashboardView: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
+                      onClick={() => handleRenewOpp(opp)}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-[#E7E9F4] dark:border-slate-700 hover:border-emerald-500 text-emerald-700 dark:text-emerald-400 cursor-pointer"
+                      title="Renew listing for 30 days"
+                    >
+                      +30d Renew
+                    </button>
+                    <button
                       onClick={() => handleToggleOppStatus(opp)}
                       className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5] cursor-pointer"
                     >
@@ -499,18 +548,33 @@ export const AdminDashboardView: React.FC = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {companies.map((c) => (
-              <div key={c.id} className="saas-card rounded-2xl p-5 space-y-2">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs"
-                    style={{ backgroundColor: c.brandColor }}
+              <div key={c.id} className="saas-card rounded-2xl p-5 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-xs shrink-0"
+                      style={{ backgroundColor: c.brandColor }}
+                    >
+                      {c.logoText}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#172033] dark:text-white flex items-center gap-1.5 truncate">
+                        <span className="truncate">{c.name}</span>
+                        {c.verified && <BadgeCheck className="w-4 h-4 text-emerald-500 shrink-0" />}
+                      </div>
+                      <div className="text-xs text-[#64748B] truncate">{c.industry} · {c.headquarters}</div>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => handleToggleCompanyVerified(c)}
+                    className={`shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                      c.verified
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
+                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                    }`}
                   >
-                    {c.logoText}
-                  </div>
-                  <div>
-                    <div className="text-sm font-bold text-[#172033] dark:text-white">{c.name}</div>
-                    <div className="text-xs text-[#64748B]">{c.industry} · {c.headquarters}</div>
-                  </div>
+                    {c.verified ? 'Verified · Revoke' : 'Verify Company'}
+                  </button>
                 </div>
                 <div className="text-xs text-[#64748B]">
                   HR: {c.hrName} ({c.hrEmail}) · <strong className="text-[#5145E5]">{c.openRolesCount || 0} active roles</strong>
@@ -557,9 +621,20 @@ export const AdminDashboardView: React.FC = () => {
           {users.map((u) => (
             <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-bold text-[#172033] dark:text-white">{u.name}</div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-bold text-[#172033] dark:text-white">{u.name}</span>
+                  <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded ${
+                    u.role === 'recruiter'
+                      ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}>
+                    {u.role}
+                  </span>
+                </div>
                 <div className="text-xs text-[#64748B]">
-                  {u.email} · {u.skillsCount} skills · {u.profileCompletion}% profile · {u.applicationsCount} applications
+                  {u.role === 'recruiter'
+                    ? `${u.email} · Recruiter workspace account`
+                    : `${u.email} · ${u.skillsCount} skills · ${u.profileCompletion}% profile · ${u.applicationsCount} applications`}
                 </div>
               </div>
               <button
@@ -610,6 +685,56 @@ export const AdminDashboardView: React.FC = () => {
                     </button>
                   </div>
                 )}
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* 7. Duplicate Opportunities Detection */}
+      {activeTab === 'duplicates' && (
+        <div className="saas-card rounded-2xl overflow-hidden divide-y divide-[#E7E9F4] dark:divide-slate-800">
+          {duplicates.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <Copy className="w-7 h-7 text-emerald-500 mx-auto opacity-80" />
+              <div className="text-sm font-bold text-[#172033] dark:text-white">
+                No duplicate listings detected
+              </div>
+              <p className="text-xs text-[#64748B]">
+                All jobs and internships across companies have distinct titles and descriptions.
+              </p>
+            </div>
+          ) : (
+            duplicates.map((pair) => (
+              <div
+                key={`${pair.idA}-${pair.idB}`}
+                className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                      {Math.round(pair.similarityScore * 100)}% similarity
+                    </span>
+                    <span>·</span>
+                    <span className="capitalize text-[#06B6D4] font-semibold">{pair.type}</span>
+                    <span>·</span>
+                    <span className="text-[#64748B]">{pair.reason}</span>
+                  </div>
+                  <div className="text-xs text-[#172033] dark:text-slate-200">
+                    <strong>A:</strong> {pair.titleA} ({pair.companyA}, {pair.locationA}) [{pair.statusA}]
+                  </div>
+                  <div className="text-xs text-[#172033] dark:text-slate-200">
+                    <strong>B:</strong> {pair.titleB} ({pair.companyB}, {pair.locationB}) [{pair.statusB}]
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={() => handleDeleteOpp(pair.idB)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white cursor-pointer"
+                  >
+                    Remove Duplicate B
+                  </button>
+                </div>
               </div>
             ))
           )}

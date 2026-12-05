@@ -10,6 +10,7 @@ import {
   listOpportunities,
 } from '../dataAccess.ts';
 import { requireAdmin, type AuthenticatedRequest } from './auth.ts';
+import { detectDuplicateOpportunities } from '../intelligence.ts';
 import type { ApplicationStatus } from '../../src/types/index.ts';
 
 export function createAdminRouter(): Router {
@@ -18,11 +19,56 @@ export function createAdminRouter(): Router {
 
   // Admin Overview Metrics + Lists
   router.get('/stats', (_req: AuthenticatedRequest, res: Response) => {
+    const opportunities = listOpportunities({ includeInactive: true });
     res.json({
       metrics: getAdminMetrics(),
-      opportunities: listOpportunities({ includeInactive: true }),
+      opportunities,
       companies: listCompanies(),
       reports: listAllReports(),
+      duplicates: detectDuplicateOpportunities(opportunities),
+    });
+  });
+
+  // Duplicate Opportunity Detection
+  router.get('/duplicates', (_req: AuthenticatedRequest, res: Response) => {
+    const opportunities = listOpportunities({ includeInactive: true });
+    res.json({ duplicates: detectDuplicateOpportunities(opportunities) });
+  });
+
+  // Run Opportunity Expiry Sweep
+  router.post('/opportunities/expire-check', (_req: AuthenticatedRequest, res: Response) => {
+    const nowIso = new Date().toISOString();
+    const expiredJobs = queryOne<{ cnt: number }>(
+      "SELECT COUNT(*) as cnt FROM jobs WHERE status = 'active' AND expires_at < ?",
+      [nowIso]
+    )?.cnt || 0;
+    const expiredInts = queryOne<{ cnt: number }>(
+      "SELECT COUNT(*) as cnt FROM internships WHERE status = 'active' AND expires_at < ?",
+      [nowIso]
+    )?.cnt || 0;
+
+    runTransaction(() => {
+      execute("UPDATE jobs SET status = 'expired' WHERE status = 'active' AND expires_at < ?", [nowIso]);
+      execute("UPDATE internships SET status = 'expired' WHERE status = 'active' AND expires_at < ?", [nowIso]);
+    });
+
+    res.json({
+      expiredCount: expiredJobs + expiredInts,
+      opportunities: listOpportunities({ includeInactive: true }),
+      metrics: getAdminMetrics(),
+    });
+  });
+
+  // Renew / extend opportunity expiry
+  router.post('/opportunities/:id/renew', (req: AuthenticatedRequest, res: Response) => {
+    const id = req.params.id;
+    const days = Math.max(7, Math.min(180, Number(req.body?.days || 30)));
+    const newExpiry = new Date(Date.now() + days * 86400000).toISOString();
+    execute("UPDATE jobs SET status = 'active', expires_at = ? WHERE id = ?", [newExpiry, id]);
+    execute("UPDATE internships SET status = 'active', expires_at = ? WHERE id = ?", [newExpiry, id]);
+    res.json({
+      opportunities: listOpportunities({ includeInactive: true }),
+      metrics: getAdminMetrics(),
     });
   });
 
@@ -35,7 +81,7 @@ export function createAdminRouter(): Router {
       role: string;
       is_active: number;
       created_at: string;
-    }>("SELECT id, name, email, role, is_active, created_at FROM users WHERE role = 'candidate' ORDER BY created_at DESC");
+    }>("SELECT id, name, email, role, is_active, created_at FROM users WHERE role IN ('candidate', 'recruiter') ORDER BY created_at DESC");
 
     const users = rows.map((u) => {
       const profile = getCandidateProfileByUserId(u.id);
