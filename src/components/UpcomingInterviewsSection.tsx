@@ -17,7 +17,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { ScheduledInterview, InterviewSlot } from '../types';
-import { generateGoogleCalendarUrl } from '../data/mockInterviews';
+import { generateGoogleCalendarUrl } from '../utils/calendarExport';
 import { InterviewCountdownTimer } from './InterviewCountdownTimer';
 import { getInterviewTargetTimestamp } from '../utils/interviewCountdown';
 

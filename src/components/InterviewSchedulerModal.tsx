@@ -24,7 +24,7 @@ import {
   Info,
 } from 'lucide-react';
 import { ScheduledInterview, InterviewSlot, Application } from '../types';
-import { generateGoogleCalendarUrl, downloadIcsCalendar } from '../data/mockInterviews';
+import { generateGoogleCalendarUrl, downloadIcsCalendar } from '../utils/calendarExport';
 import { InterviewPreparationTips } from './InterviewPreparationTips';
 import { InterviewCountdownTimer } from './InterviewCountdownTimer';
 
