@@ -3,20 +3,54 @@ import type { Request, Response } from 'express';
 
 export const SESSION_COOKIE_NAME = 'co_session';
 
+const PBKDF2_ITERATIONS = 120_000;
+const PBKDF2_KEYLEN = 64;
+const PBKDF2_DIGEST = 'sha512';
+
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
+  const derived = crypto
+    .pbkdf2Sync(password, salt, PBKDF2_ITERATIONS, PBKDF2_KEYLEN, PBKDF2_DIGEST)
+    .toString('hex');
+  return `pbkdf2_sha512$${PBKDF2_ITERATIONS}$${salt}$${derived}`;
 }
 
 export function verifyPassword(password: string, storedHash: string): boolean {
-  if (!storedHash || !storedHash.includes(':')) return false;
+  if (!storedHash) return false;
+
+  if (storedHash.startsWith('pbkdf2_sha512$')) {
+    const parts = storedHash.split('$');
+    if (parts.length !== 4) return false;
+    const iterations = Number(parts[1]);
+    const salt = parts[2];
+    const expectedHex = parts[3];
+    if (!Number.isFinite(iterations) || iterations < 10_000 || !salt || !expectedHex) {
+      return false;
+    }
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    const actualBuf = crypto.pbkdf2Sync(
+      password,
+      salt,
+      iterations,
+      expectedBuf.length,
+      PBKDF2_DIGEST
+    );
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  }
+
+  // Legacy scrypt format (<salt>:<hex>) for pre-existing local SQLite accounts
+  if (!storedHash.includes(':')) return false;
   const [salt, expectedHex] = storedHash.split(':');
   if (!salt || !expectedHex) return false;
-  const actualBuf = crypto.scryptSync(password, salt, 64);
-  const expectedBuf = Buffer.from(expectedHex, 'hex');
-  if (actualBuf.length !== expectedBuf.length) return false;
-  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  try {
+    const actualBuf = crypto.scryptSync(password, salt, 64);
+    const expectedBuf = Buffer.from(expectedHex, 'hex');
+    if (actualBuf.length !== expectedBuf.length) return false;
+    return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  } catch {
+    return false;
+  }
 }
 
 export function generateSessionToken(): string {
