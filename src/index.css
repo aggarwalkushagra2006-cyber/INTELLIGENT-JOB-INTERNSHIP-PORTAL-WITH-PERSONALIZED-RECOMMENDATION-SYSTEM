@@ -7,14 +7,48 @@
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --bg-canvas: #F7F8FF;
+    --bg-deep: #EEF1FF;
     --bg-surface: #FFFFFF;
+    --bg-surface-2: #F3F5FF;
     --accent-primary: #5145E5;
     --accent-secondary: #7C3AED;
     --accent-cyan: #06B6D4;
+    --accent-soft: #818CF8;
+    --accent-glow: rgba(81, 69, 229, 0.18);
     --text-primary: #172033;
     --text-secondary: #64748B;
     --border-subtle: #E7E9F4;
+    --ring-high-start: #5145E5;
+    --ring-high-end: #06B6D4;
+    --ring-mid-start: #7C3AED;
+    --ring-mid-end: #5145E5;
+    --ring-low-start: #64748B;
+    --ring-low-end: #94A3B8;
     font-family: var(--font-sans);
+  }
+
+  /* Futuristic Deep-Navy & Coral Design Tokens — Dark Mode ONLY */
+  html.dark {
+    --bg-canvas: #050B18;
+    --bg-deep: #081426;
+    --bg-surface: #101B2D;
+    --bg-surface-2: #142238;
+    --accent-primary: #FF806F;
+    --accent-secondary: #FFA18F;
+    --accent-cyan: #64B5F6;
+    --accent-soft: #FFA18F;
+    --accent-glow: rgba(255, 128, 111, 0.28);
+    --text-primary: #F8FAFC;
+    --text-secondary: #94A3B8;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-coral: rgba(255, 128, 111, 0.30);
+    --ring-high-start: #FF806F;
+    --ring-high-end: #FFA18F;
+    --ring-mid-start: #FF806F;
+    --ring-mid-end: #64B5F6;
+    --ring-low-start: #475569;
+    --ring-low-end: #94A3B8;
+    color-scheme: dark;
   }
 
   html {
@@ -33,14 +67,23 @@
     overflow-x: hidden;
   }
 
-  html.dark {
-    color-scheme: dark;
-  }
-
   html.dark body {
-    background-color: #090D1A;
+    background-color: #050B18;
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(16, 40, 74, 0.65), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 8% 96%, rgba(255, 128, 111, 0.14), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 92% 94%, rgba(255, 161, 143, 0.12), transparent 70%),
+      linear-gradient(180deg, #050B18 0%, #081426 52%, #050B18 100%);
+    background-attachment: fixed;
     color: #F8FAFC;
     overflow-x: hidden;
+    letter-spacing: 0.004em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.dark ::selection {
+    background: rgba(255, 128, 111, 0.32);
+    color: #F8FAFC;
   }
 }
 
@@ -52,7 +95,7 @@
   text-wrap: balance;
 }
 
-/* Subtle dot mesh backdrop */
+/* Subtle grid / dot mesh backdrop */
 html:not(.dark) .bg-tech-grid,
 html.light .bg-tech-grid {
   background-size: 28px 28px;
@@ -60,8 +103,10 @@ html.light .bg-tech-grid {
 }
 
 .dark .bg-tech-grid {
-  background-size: 28px 28px;
-  background-image: radial-gradient(circle, rgba(124, 58, 237, 0.14) 1px, transparent 1px);
+  background-size: 44px 44px;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
 }
 
 /* Core Surface & 3D Elevation System */
@@ -74,16 +119,26 @@ html.light .bg-tech-grid {
 }
 
 .dark .saas-card {
-  background-color: #0F1629;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(
+    160deg,
+    rgba(20, 34, 56, 0.78) 0%,
+    rgba(16, 27, 45, 0.84) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 14px 36px -14px rgba(2, 6, 18, 0.75),
+    0 0 0 1px rgba(255, 128, 111, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .saas-card-hover {
   transition:
-    border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    border-color 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .saas-card-hover:hover {
@@ -95,8 +150,11 @@ html.light .bg-tech-grid {
 }
 
 .dark .saas-card-hover:hover {
-  border-color: rgba(124, 58, 237, 0.42);
-  box-shadow: 0 20px 36px -14px rgba(0, 0, 0, 0.6);
+  border-color: rgba(255, 128, 111, 0.38);
+  box-shadow:
+    0 22px 44px -16px rgba(2, 6, 18, 0.85),
+    0 0 28px -10px rgba(255, 128, 111, 0.26),
+    inset 0 1px 0 rgba(255, 161, 143, 0.14);
   transform: translateY(-3px);
 }
 
@@ -112,16 +170,16 @@ html.light .bg-tech-grid {
 }
 
 .dark .glass-surface {
-  background: rgba(15, 22, 41, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(16, 27, 45, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   box-shadow:
-    0 16px 36px -12px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    0 18px 40px -14px rgba(2, 6, 18, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* Soft Neumorphic Inset & Pill Button Depth */
+/* Soft Neumorphic Inset */
 .soft-neu-inset {
   background: linear-gradient(145deg, #F3F5FF, #FFFFFF);
   border: 1px solid #E7E9F4;
@@ -131,9 +189,137 @@ html.light .bg-tech-grid {
 }
 
 .dark .soft-neu-inset {
-  background: linear-gradient(145deg, #0B1020, #131B33);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow: inset 2px 2px 6px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(145deg, #081426, #142238);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 2px 2px 8px rgba(2, 6, 18, 0.55);
+}
+
+/* Futuristic Dark-Mode Coral Utility Classes */
+.dark .dark-coral-btn {
+  background: linear-gradient(135deg, #FF806F 0%, #F26554 55%, #FFA18F 100%) !important;
+  color: #050B18 !important;
+  font-weight: 700;
+  border-color: rgba(255, 161, 143, 0.45) !important;
+  box-shadow:
+    0 10px 26px -8px rgba(255, 128, 111, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.dark .dark-coral-btn:hover {
+  filter: brightness(1.06);
+  box-shadow:
+    0 14px 32px -8px rgba(255, 128, 111, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.dark .dark-coral-progress {
+  background: linear-gradient(90deg, #FF806F 0%, #FFA18F 100%) !important;
+  box-shadow: 0 0 14px rgba(255, 128, 111, 0.45);
+}
+
+.dark .dark-ring-glow {
+  filter: drop-shadow(0 0 8px rgba(255, 128, 111, 0.35));
+}
+
+/* Cohesive Dark-Mode Surface & Accent Harmonization Across All Views (Dark Mode ONLY) */
+.dark .dark\:bg-\[\#0F1629\] {
+  background-color: rgba(16, 27, 45, 0.88);
+}
+
+.dark .dark\:bg-\[\#0F172A\] {
+  background-color: rgba(16, 27, 45, 0.88);
+}
+
+.dark .dark\:bg-slate-900 {
+  background-color: rgba(20, 34, 56, 0.78);
+}
+
+.dark .dark\:bg-slate-800 {
+  background-color: #142238;
+}
+
+.dark .dark\:border-slate-800 {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.dark .dark\:border-slate-700 {
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+/* Harmonize primary brand buttons & progress bars to coral/peach across all AI sub-views (Dark Mode ONLY) */
+.dark :is(button, a).bg-\[\#5145E5\],
+.dark :is(button, a).from-\[\#5145E5\] {
+  background-image: linear-gradient(135deg, #FF806F 0%, #F26554 55%, #FFA18F 100%);
+  background-color: #FF806F;
+  color: #050B18;
+  border-color: rgba(255, 161, 143, 0.42);
+  box-shadow: 0 8px 22px -8px rgba(255, 128, 111, 0.45);
+}
+
+.dark :is(button, a).bg-\[\#5145E5\]:hover,
+.dark :is(button, a).from-\[\#5145E5\]:hover {
+  filter: brightness(1.06);
+  box-shadow: 0 12px 28px -8px rgba(255, 128, 111, 0.58);
+}
+
+/* Keep sidebar active pill as soft glowing translucent coral rather than solid fill */
+.dark aside button.dark\:from-\[\#FF806F\]\/20 {
+  background-image: linear-gradient(90deg, rgba(255, 128, 111, 0.20) 0%, rgba(255, 161, 143, 0.08) 100%);
+  background-color: transparent;
+  color: #FFA18F;
+  border-color: rgba(255, 128, 111, 0.36);
+  box-shadow: 0 0 22px -8px rgba(255, 128, 111, 0.52);
+}
+
+.dark div.rounded-full > div.bg-\[\#5145E5\],
+.dark div.rounded-full > div.from-\[\#5145E5\] {
+  background-image: linear-gradient(90deg, #FF806F 0%, #FFA18F 100%);
+  box-shadow: 0 0 12px rgba(255, 128, 111, 0.42);
+}
+
+.dark .dark\:text-indigo-400,
+.dark .dark\:text-indigo-300 {
+  color: #FFA18F;
+}
+
+.dark .dark\:bg-indigo-950\/60,
+.dark .dark\:bg-indigo-950\/40,
+.dark .dark\:bg-indigo-950\/30 {
+  background-color: rgba(255, 128, 111, 0.11);
+}
+
+.dark .dark\:border-indigo-800 {
+  border-color: rgba(255, 128, 111, 0.28);
+}
+
+.dark .focus\:border-\[\#5145E5\]:focus {
+  border-color: rgba(255, 128, 111, 0.65);
+}
+
+.dark .recharts-cartesian-grid line {
+  stroke: rgba(148, 163, 184, 0.12) !important;
+}
+
+.dark .recharts-text {
+  fill: #94A3B8 !important;
+}
+
+.dark .recharts-default-tooltip {
+  background-color: rgba(16, 27, 45, 0.96) !important;
+  border: 1px solid rgba(255, 128, 111, 0.28) !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 14px 32px -10px rgba(2, 6, 18, 0.85) !important;
+}
+
+.dark .recharts-tooltip-label,
+.dark .recharts-tooltip-item {
+  color: #F8FAFC !important;
+}
+
+/* Focus-visible coral ring in dark mode */
+.dark :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid rgba(255, 128, 111, 0.75);
+  outline-offset: 2px;
 }
 
 /* 3D Perspective Stage */
@@ -169,12 +355,27 @@ html.light .bg-tech-grid {
   }
 }
 
+@keyframes viewFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .animate-float-slow {
   animation: floatSlow 7s ease-in-out infinite;
 }
 
 .animate-float-medium {
   animation: floatMedium 9s ease-in-out infinite;
+}
+
+.view-transition {
+  animation: viewFadeIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -187,7 +388,8 @@ html.light .bg-tech-grid {
     transform: none !important;
   }
   .animate-float-slow,
-  .animate-float-medium {
+  .animate-float-medium,
+  .view-transition {
     animation: none !important;
   }
 }
@@ -217,12 +419,12 @@ html.light ::-webkit-scrollbar-thumb:hover {
   height: 7px;
 }
 .dark ::-webkit-scrollbar-track {
-  background: #090D1A;
+  background: #050B18;
 }
 .dark ::-webkit-scrollbar-thumb {
-  background: #1E293B;
+  background: #1B2C47;
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: rgba(255, 128, 111, 0.55);
 }

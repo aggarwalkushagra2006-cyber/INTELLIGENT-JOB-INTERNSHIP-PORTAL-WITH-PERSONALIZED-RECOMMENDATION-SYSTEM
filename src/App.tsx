@@ -13,6 +13,7 @@ import { DashboardView } from './components/DashboardView';
 import { OpportunityListingsPage } from './components/OpportunityListingsPage';
 import { AiRecommendationSection } from './components/AiRecommendationSection';
 import { AiAssistantView } from './components/AiAssistantView';
+import { FuturisticDarkBackdrop } from './components/FuturisticDarkBackdrop';
 import { SavedJobsView } from './components/SavedJobsView';
 import { ApplicationsView } from './components/ApplicationsView';
 import { ProfilePage } from './components/ProfilePage';
@@ -88,7 +89,7 @@ export default function App() {
     } catch {
       // ignore storage failure
     }
-    return 'light';
+    return 'dark';
   });
 
   useEffect(() => {
@@ -638,6 +639,8 @@ export default function App() {
     if (unauthView === 'landing') {
       return (
         <>
+          <FuturisticDarkBackdrop active={theme === 'dark'} />
+          <div className="relative z-10">
           <LandingPage
             theme={theme}
             onToggleTheme={toggleTheme}
@@ -674,34 +677,39 @@ export default function App() {
             }}
           />
           <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+          </div>
         </>
       );
     }
 
     return (
       <>
-        <AuthView
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          initialMode={authInitialMode}
-          onBackToLanding={() => {
-            setUnauthView('landing');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-          onAuthenticated={handleAuthenticated}
-        />
-        <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+        <FuturisticDarkBackdrop active={theme === 'dark'} />
+        <div className="relative z-10">
+          <AuthView
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            initialMode={authInitialMode}
+            onBackToLanding={() => {
+              setUnauthView('landing');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onAuthenticated={handleAuthenticated}
+          />
+          <ToastBanner toasts={toasts} onDismiss={dismissToast} />
+        </div>
       </>
     );
   }
 
   return (
     <div
-      className={`min-h-screen flex flex-col transition-colors duration-200 ${
-        theme === 'dark' ? 'bg-[#090D1A] text-slate-100' : 'bg-[#F7F8FF] text-[#172033]'
+      className={`min-h-screen flex flex-col transition-colors duration-200 relative ${
+        theme === 'dark' ? 'bg-[#050B18] text-[#F8FAFC]' : 'bg-[#F7F8FF] text-[#172033]'
       }`}
     >
-      <div className="flex-1 flex w-full min-h-screen">
+      <FuturisticDarkBackdrop active={theme === 'dark'} />
+      <div className="relative z-10 flex-1 flex w-full min-h-screen">
         {/* Sidebar Navigation */}
         <Sidebar
           activeTab={activeTab}
@@ -753,7 +761,7 @@ export default function App() {
             }}
           />
 
-          <main className="flex-1 overflow-x-hidden">
+          <main key={activeTab} className="flex-1 overflow-x-hidden view-transition">
             {activeTab === 'dashboard' && (
               <DashboardView
                 candidateProfile={candidateProfile}

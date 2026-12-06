@@ -130,10 +130,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`h-full flex flex-col justify-between transition-all duration-200 select-none ${
         collapsed ? 'w-20' : 'w-64'
-      } bg-white dark:bg-[#0F1629] border-r border-[#E7E9F4] dark:border-slate-800`}
+      } bg-white dark:bg-[#081426]/88 dark:backdrop-blur-2xl border-r border-[#E7E9F4] dark:border-white/[0.08]`}
     >
       {/* Top Brand Header */}
-      <div className="h-16 flex items-center justify-between px-4 border-b border-[#E7E9F4] dark:border-slate-800">
+      <div className="h-16 flex items-center justify-between px-4 border-b border-[#E7E9F4] dark:border-white/[0.08]">
         <button
           onClick={() => {
             setActiveTab(
@@ -143,15 +143,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }}
           className="flex items-center gap-3 overflow-hidden text-left cursor-pointer"
         >
-          <div className="w-9 h-9 rounded-xl bg-[#5145E5] flex items-center justify-center text-white shadow-xs shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#5145E5] dark:bg-gradient-to-br dark:from-[#FF806F] dark:to-[#FFA18F] flex items-center justify-center text-white dark:text-[#050B18] shadow-xs dark:shadow-[0_6px_20px_-4px_rgba(255,128,111,0.5)] shrink-0">
             <Briefcase className="w-4 h-4" />
           </div>
           {!collapsed && (
             <div className="flex flex-col min-w-0">
-              <span className="text-sm font-extrabold tracking-tight text-[#172033] dark:text-white truncate">
-                CareerOrbit <span className="text-[#5145E5] dark:text-indigo-400">AI</span>
+              <span className="text-sm font-extrabold tracking-tight text-[#172033] dark:text-[#F8FAFC] truncate">
+                CareerOrbit <span className="text-[#5145E5] dark:text-[#FF806F]">AI</span>
               </span>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 truncate">
+              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">
                 {userRole === 'admin'
                   ? 'Admin Control Center'
                   : userRole === 'recruiter'
@@ -208,18 +208,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
               title={collapsed ? item.label : undefined}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-r from-[#5145E5] to-[#7C3AED] text-white shadow-sm'
-                  : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800/70 hover:text-[#172033] dark:hover:text-white'
+                  ? 'bg-gradient-to-r from-[#5145E5] to-[#7C3AED] text-white shadow-sm dark:from-[#FF806F]/20 dark:to-[#FFA18F]/10 dark:text-[#FFA18F] dark:border dark:border-[#FF806F]/35 dark:shadow-[0_0_22px_-8px_rgba(255,128,111,0.55)]'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F7F8FF] dark:hover:bg-[#142238]/80 hover:text-[#172033] dark:hover:text-[#F8FAFC] dark:border dark:border-transparent'
               } ${collapsed ? 'justify-center px-2' : ''}`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'dark:text-[#FF806F]' : ''}`} />
               {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
               {!collapsed && item.badge && (
                 <span
                   className={`text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md ${
                     isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-[#F1F5F9] dark:bg-slate-800 text-[#5145E5] dark:text-indigo-300'
+                      ? 'bg-white/20 text-white dark:bg-[#FF806F]/20 dark:text-[#FFA18F]'
+                      : 'bg-[#F1F5F9] dark:bg-[#142238] text-[#5145E5] dark:text-[#FFA18F]'
                   }`}
                 >
                   {item.badge}
@@ -230,9 +230,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
 
         {userRole === 'candidate' && (
-          <div className="pt-3 mt-3 border-t border-[#E7E9F4] dark:border-slate-800 space-y-1">
+          <div className="pt-3 mt-3 border-t border-[#E7E9F4] dark:border-white/[0.07] space-y-1">
             <div
-              className={`px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-slate-500 ${
+              className={`px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]/70 ${
                 collapsed ? 'text-center' : ''
               }`}
             >
@@ -251,11 +251,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   title={collapsed ? item.label : undefined}
                   className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-gradient-to-r from-[#5145E5] to-[#7C3AED] text-white shadow-sm'
-                      : 'text-[#64748B] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800/70 hover:text-[#172033] dark:hover:text-white'
+                      ? 'bg-gradient-to-r from-[#5145E5] to-[#7C3AED] text-white shadow-sm dark:from-[#FF806F]/20 dark:to-[#FFA18F]/10 dark:text-[#FFA18F] dark:border dark:border-[#FF806F]/35 dark:shadow-[0_0_22px_-8px_rgba(255,128,111,0.55)]'
+                      : 'text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F7F8FF] dark:hover:bg-[#142238]/80 hover:text-[#172033] dark:hover:text-[#F8FAFC] dark:border dark:border-transparent'
                   } ${collapsed ? 'justify-center px-2' : ''}`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'dark:text-[#FF806F]' : ''}`} />
                   {!collapsed && <span className="flex-1 text-left truncate">{item.label}</span>}
                 </button>
               );
@@ -300,7 +300,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 collapsed ? 'justify-center px-2' : ''
               }`}
             >
-              <FileText className="w-4 h-4 shrink-0 text-[#5145E5]" />
+              <FileText className="w-4 h-4 shrink-0 text-[#5145E5] dark:text-[#FF806F]" />
               {!collapsed && <span className="flex-1 text-left truncate">Resume Builder</span>}
             </button>
 
@@ -309,14 +309,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 openNotificationsModal();
                 setMobileOpen(false);
               }}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#64748B] dark:text-slate-300 hover:bg-[#F7F8FF] dark:hover:bg-slate-800/70 hover:text-[#172033] dark:hover:text-white transition-colors cursor-pointer ${
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F7F8FF] dark:hover:bg-[#142238]/80 hover:text-[#172033] dark:hover:text-[#F8FAFC] transition-colors cursor-pointer ${
                 collapsed ? 'justify-center px-2' : ''
               }`}
             >
               <Bell className="w-4 h-4 shrink-0" />
               {!collapsed && <span className="flex-1 text-left truncate">Notifications</span>}
               {!collapsed && unreadNotificationsCount > 0 && (
-                <span className="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-[#5145E5] text-white">
+                <span className="text-[11px] font-bold tabular-nums px-2 py-0.5 rounded-md bg-[#5145E5] dark:bg-[#FF806F] text-white dark:text-[#050B18]">
                   {unreadNotificationsCount}
                 </span>
               )}

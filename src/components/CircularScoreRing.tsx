@@ -25,13 +25,23 @@ export const CircularScoreRing: React.FC<CircularScoreRingProps> = ({
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference - (clamped / 100) * circumference;
 
-  const strokeStart = clamped >= 75 ? '#5145E5' : clamped >= 50 ? '#7C3AED' : '#64748B';
-  const strokeEnd = clamped >= 75 ? '#06B6D4' : clamped >= 50 ? '#5145E5' : '#94A3B8';
+  const strokeStart =
+    clamped >= 75
+      ? 'var(--ring-high-start)'
+      : clamped >= 50
+      ? 'var(--ring-mid-start)'
+      : 'var(--ring-low-start)';
+  const strokeEnd =
+    clamped >= 75
+      ? 'var(--ring-high-end)'
+      : clamped >= 50
+      ? 'var(--ring-mid-end)'
+      : 'var(--ring-low-end)';
 
   return (
     <div className="inline-flex flex-col items-center justify-center shrink-0">
       <div
-        className="relative inline-flex items-center justify-center"
+        className="relative inline-flex items-center justify-center dark-ring-glow"
         style={{ width: dims.box, height: dims.box }}
       >
         <svg
@@ -42,8 +52,8 @@ export const CircularScoreRing: React.FC<CircularScoreRingProps> = ({
         >
           <defs>
             <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={strokeStart} />
-              <stop offset="100%" stopColor={strokeEnd} />
+              <stop offset="0%" style={{ stopColor: strokeStart }} />
+              <stop offset="100%" style={{ stopColor: strokeEnd }} />
             </linearGradient>
           </defs>
           <circle
@@ -53,7 +63,7 @@ export const CircularScoreRing: React.FC<CircularScoreRingProps> = ({
             fill="none"
             stroke="currentColor"
             strokeWidth={dims.stroke}
-            className="text-[#E7E9F4] dark:text-slate-800"
+            className="text-[#E7E9F4] dark:text-white/10"
           />
           <circle
             cx={dims.box / 2}

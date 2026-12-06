@@ -183,11 +183,11 @@ export const AuthView: React.FC<AuthViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FF] dark:bg-[#090D1A] text-[#172033] dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F7F8FF] dark:bg-transparent text-[#172033] dark:text-[#F8FAFC] flex flex-col">
       {/* Top minimal bar */}
-      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-[#E7E9F4] dark:border-slate-800 bg-white/85 dark:bg-[#0F1629]/85 backdrop-blur-md">
+      <header className="w-full px-6 py-4 flex items-center justify-between border-b border-[#E7E9F4] dark:border-white/[0.08] bg-white/85 dark:bg-[#081426]/80 backdrop-blur-xl">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#5145E5] to-[#7C3AED] flex items-center justify-center text-white shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#5145E5] to-[#7C3AED] dark:from-[#FF806F] dark:to-[#FFA18F] flex items-center justify-center text-white dark:text-[#050B18] shadow-sm dark:shadow-[0_8px_22px_-6px_rgba(255,128,111,0.5)]">
             <Briefcase className="w-5 h-5" />
           </div>
           <div>

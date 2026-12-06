@@ -156,9 +156,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F8FF] dark:bg-[#090D1A] text-[#172033] dark:text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-[#F7F8FF] dark:bg-transparent text-[#172033] dark:text-[#F8FAFC] flex flex-col">
       {/* Top 3-Zone Navigation Bar */}
-      <header className="sticky top-0 z-40 w-full bg-white/85 dark:bg-[#090D1A]/85 backdrop-blur-lg border-b border-[#E7E9F4] dark:border-slate-800/80">
+      <header className="sticky top-0 z-40 w-full bg-white/85 dark:bg-[#081426]/80 backdrop-blur-xl border-b border-[#E7E9F4] dark:border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Wordmark */}
           <a
