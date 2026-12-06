@@ -49,9 +49,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  if (!headers.has('Content-Type') && options.body) {
+async function request<T>(
+  url: string,
+  options: RequestInit & { timeoutMs?: number } = {}
+): Promise<T> {
+  const { timeoutMs = 30_000, ...fetchOptions } = options;
+  const headers = new Headers(fetchOptions.headers || {});
+  if (!headers.has('Content-Type') && fetchOptions.body) {
     headers.set('Content-Type', 'application/json');
   }
   headers.set('X-Requested-With', 'XMLHttpRequest');
@@ -59,11 +63,33 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
 
-  const res = await fetch(url, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      ...fetchOptions,
+      headers,
+      credentials: 'include',
+      signal: fetchOptions.signal ?? controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(
+        'The request timed out while waiting for the server. Please try again.',
+        504,
+        'REQUEST_TIMEOUT'
+      );
+    }
+    throw new ApiError(
+      'Unable to connect to the server. Make sure the backend is running and try again.',
+      0,
+      'NETWORK_ERROR'
+    );
+  } finally {
+    clearTimeout(timer);
+  }
 
   const text = await res.text();
   let data: Record<string, unknown> = {};
@@ -444,31 +470,49 @@ export interface AiInterviewPrepResult {
   salaryInsight: string;
 }
 
+export interface AiChatMessageItem {
+  id?: string;
+  role: 'user' | 'assistant';
+  content: string;
+  createdAt?: string;
+}
+
 export const aiApi = {
   status: () => request<{ configured: boolean; model: string }>('/api/ai/status'),
 
+  getChatHistory: () => request<{ messages: AiChatMessageItem[] }>('/api/ai/chat/history'),
+
+  clearChatHistory: () =>
+    request<{ cleared: boolean }>('/api/ai/chat/history', {
+      method: 'DELETE',
+    }),
+
   chat: (message: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
-    request<{ reply: string }>('/api/ai/chat', {
+    request<{ reply: string; model?: string; messageId?: string; createdAt?: string }>('/api/ai/chat', {
       method: 'POST',
       body: JSON.stringify({ message, history }),
+      timeoutMs: 90_000,
     }),
 
   analyzeResume: (resumeText: string, targetRole?: string) =>
     request<{ analysis: AiResumeAnalysisResult }>('/api/ai/resume-analysis', {
       method: 'POST',
       body: JSON.stringify({ resumeText, targetRole }),
+      timeoutMs: 90_000,
     }),
 
   matchResumeToJd: (opportunityId: string, resumeText?: string) =>
     request<{ matchAnalysis: AiMatchAnalysisResult; opportunity: Opportunity }>('/api/ai/match-analysis', {
       method: 'POST',
       body: JSON.stringify({ opportunityId, resumeText }),
+      timeoutMs: 90_000,
     }),
 
   interviewPrep: (opportunityId: string) =>
     request<{ prep: AiInterviewPrepResult }>('/api/ai/interview-prep', {
       method: 'POST',
       body: JSON.stringify({ opportunityId }),
+      timeoutMs: 90_000,
     }),
 };
 

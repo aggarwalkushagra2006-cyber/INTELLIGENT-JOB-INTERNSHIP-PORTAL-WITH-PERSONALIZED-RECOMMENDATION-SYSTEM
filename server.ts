@@ -51,11 +51,26 @@ async function startServer() {
   });
 
   app.use('/api/auth', createAuthRouter());
-  app.use('/api', createPortalRouter());
-  app.use('/api', createIntelligenceRouter());
+  app.use('/api/ai', createAiRouter());
   app.use('/api/recruiter', createRecruiterRouter());
   app.use('/api/admin', createAdminRouter());
-  app.use('/api/ai', createAiRouter());
+  app.use('/api', createPortalRouter());
+  app.use('/api', createIntelligenceRouter());
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  app.use((err: unknown, req: Request, res: Response, next: express.NextFunction) => {
+    if (req.path.startsWith('/api')) {
+      console.error('[API Error]', req.method, req.path, err instanceof Error ? err.message : err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Internal server error. Please try again.' });
+      }
+      return;
+    }
+    next(err);
+  });
 
   if (!isProd && fs.existsSync(path.join(__dirname, 'vite.config.ts'))) {
     const { createServer: createViteServer } = await import('vite');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   Bot,
   FileSearch,
@@ -10,11 +10,14 @@ import {
   CheckCircle2,
   KeyRound,
   Lightbulb,
+  RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import type { CandidateProfile, Opportunity } from '../types';
 import {
   aiApi,
   ApiError,
+  type AiChatMessageItem,
   type AiMatchAnalysisResult,
   type AiResumeAnalysisResult,
 } from '../services/api';
@@ -24,6 +27,110 @@ interface AiAssistantViewProps {
   opportunities: Opportunity[];
 }
 
+/**
+ * Safe inline markdown formatter (supports **bold** and `code` without raw HTML injection).
+ */
+function renderInlineFormatting(text: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={`b-${key++}`} className="font-semibold">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code
+          key={`c-${key++}`}
+          className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono text-[0.9em]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
+function FormattedMessageContent({ content }: { content: string }) {
+  const lines = content.split('\n');
+  const blocks: React.ReactNode[] = [];
+  let listItems: { ordered: boolean; text: string }[] = [];
+
+  const flushList = (idx: number) => {
+    if (listItems.length === 0) return;
+    const isOrdered = listItems[0].ordered;
+    if (isOrdered) {
+      blocks.push(
+        <ol key={`ol-${idx}`} className="list-decimal list-inside space-y-1 my-1.5">
+          {listItems.map((item, i) => (
+            <li key={i}>{renderInlineFormatting(item.text)}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      blocks.push(
+        <ul key={`ul-${idx}`} className="list-disc list-inside space-y-1 my-1.5">
+          {listItems.map((item, i) => (
+            <li key={i}>{renderInlineFormatting(item.text)}</li>
+          ))}
+        </ul>
+      );
+    }
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, idx) => {
+    const line = rawLine.trimEnd();
+    const bulletMatch = line.match(/^\s*[-*•]\s+(.+)$/);
+    const orderedMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+    const headingMatch = line.match(/^#{1,3}\s+(.+)$/);
+
+    if (bulletMatch) {
+      if (listItems.length > 0 && listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: false, text: bulletMatch[1] });
+    } else if (orderedMatch) {
+      if (listItems.length > 0 && !listItems[0].ordered) flushList(idx);
+      listItems.push({ ordered: true, text: orderedMatch[1] });
+    } else {
+      flushList(idx);
+      if (!line.trim()) {
+        blocks.push(<div key={`sp-${idx}`} className="h-1.5" />);
+      } else if (headingMatch) {
+        blocks.push(
+          <div key={`h-${idx}`} className="font-bold text-[#172033] dark:text-white mt-1.5 mb-0.5">
+            {renderInlineFormatting(headingMatch[1])}
+          </div>
+        );
+      } else {
+        blocks.push(
+          <p key={`p-${idx}`} className="leading-relaxed">
+            {renderInlineFormatting(line)}
+          </p>
+        );
+      }
+    }
+  });
+
+  flushList(lines.length);
+  return <div className="space-y-1">{blocks}</div>;
+}
+
 export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   candidateProfile,
   opportunities,
@@ -31,16 +138,25 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'resume' | 'matcher'>('chat');
   const [aiStatus, setAiStatus] = useState<{ configured: boolean; model: string } | null>(null);
 
-  // Chat state
-  const [messages, setMessages] = useState<{ role: 'user' | 'assistant'; content: string }[]>([
-    {
+  const greetingMessage = useMemo<AiChatMessageItem>(
+    () => ({
+      id: 'welcome-greeting',
       role: 'assistant',
-      content: `Hello ${candidateProfile.name.split(' ')[0]}! I am your CareerOrbit AI Copilot. Ask me about career paths, interview prep, resume improvements, or which open roles best fit your profile.`,
-    },
-  ]);
+      content: `Hello ${(candidateProfile.name || 'there').split(' ')[0]}! I am your CareerOrbit AI Copilot. Ask me about career paths, interview prep, resume improvements, or which open roles best fit your profile.`,
+    }),
+    [candidateProfile.name]
+  );
+
+  // Chat state
+  const [messages, setMessages] = useState<AiChatMessageItem[]>([greetingMessage]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [clearingHistory, setClearingHistory] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Resume analyzer state
   const [resumeText, setResumeText] = useState(candidateProfile.resumeText || '');
@@ -58,8 +174,35 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   const [matchResult, setMatchResult] = useState<AiMatchAnalysisResult | null>(null);
 
   useEffect(() => {
-    aiApi.status().then(setAiStatus).catch(() => {});
-  }, []);
+    let active = true;
+    aiApi
+      .status()
+      .then((status) => {
+        if (active) setAiStatus(status);
+      })
+      .catch(() => {});
+
+    aiApi
+      .getChatHistory()
+      .then((res) => {
+        if (!active) return;
+        if (Array.isArray(res.messages) && res.messages.length > 0) {
+          setMessages([greetingMessage, ...res.messages]);
+        } else {
+          setMessages([greetingMessage]);
+        }
+      })
+      .catch(() => {
+        if (active) setMessages([greetingMessage]);
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [greetingMessage]);
 
   useEffect(() => {
     if (!resumeText && candidateProfile.resumeText) {
@@ -67,24 +210,96 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
     }
   }, [candidateProfile.resumeText, resumeText]);
 
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = chatInput.trim();
+  useEffect(() => {
+    if (!selectedOppId && opportunities.length > 0) {
+      setSelectedOppId(opportunities[0].id);
+    }
+  }, [opportunities, selectedOppId]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, chatLoading]);
+
+  const sendPrompt = async (promptText: string, isRetry = false) => {
+    const trimmed = promptText.trim();
     if (!trimmed || chatLoading) return;
 
-    const nextHistory = [...messages, { role: 'user' as const, content: trimmed }];
-    setMessages(nextHistory);
-    setChatInput('');
+    const priorHistory = isRetry ? messages.slice(0, -1) : messages;
+    const optimisticUserMsg: AiChatMessageItem = {
+      id: `local-user-${Date.now()}`,
+      role: 'user',
+      content: trimmed,
+    };
+    const nextHistory = [...priorHistory, optimisticUserMsg];
+
+    if (!isRetry) {
+      setMessages(nextHistory);
+      setChatInput('');
+    }
     setChatError(null);
+    setLastFailedPrompt(null);
     setChatLoading(true);
 
     try {
-      const res = await aiApi.chat(trimmed, nextHistory);
-      setMessages([...nextHistory, { role: 'assistant', content: res.reply }]);
+      const apiHistory = priorHistory
+        .filter((m) => m.id !== 'welcome-greeting')
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      const res = await aiApi.chat(trimmed, apiHistory);
+      const replyText = (res.reply || '').trim();
+      if (!replyText) {
+        throw new ApiError('Received an empty response from Gemini AI. Please retry.', 502, 'AI_EMPTY_RESPONSE');
+      }
+      setMessages([
+        ...nextHistory,
+        {
+          id: res.messageId || `local-ai-${Date.now()}`,
+          role: 'assistant',
+          content: replyText,
+          createdAt: res.createdAt,
+        },
+      ]);
     } catch (err) {
-      setChatError(err instanceof ApiError ? err.message : 'Unable to reach Gemini AI service.');
+      setLastFailedPrompt(trimmed);
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          setChatError('Your session has expired. Please sign in again to continue using AI Copilot.');
+        } else {
+          setChatError(err.message);
+        }
+      } else {
+        setChatError('Unable to reach Gemini AI service. Please check your connection and try again.');
+      }
     } finally {
       setChatLoading(false);
+      inputRef.current?.focus();
+    }
+  };
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await sendPrompt(chatInput);
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      void sendPrompt(chatInput);
+    }
+  };
+
+  const handleClearChat = async () => {
+    if (clearingHistory || chatLoading) return;
+    setClearingHistory(true);
+    setChatError(null);
+    setLastFailedPrompt(null);
+    try {
+      await aiApi.clearChatHistory();
+      setMessages([greetingMessage]);
+    } catch (err) {
+      setChatError(err instanceof ApiError ? err.message : 'Could not clear chat history.');
+    } finally {
+      setClearingHistory(false);
     }
   };
 
@@ -115,12 +330,14 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
     }
   };
 
+  const hasSavedHistory = messages.length > 1;
+
   return (
     <div className="w-full max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       {/* Header */}
       <div className="saas-card rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5] flex items-center gap-1.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5] dark:text-indigo-400 flex items-center gap-1.5">
             <Sparkles className="w-4 h-4" />
             <span>Server-Side Gemini AI Suite</span>
           </div>
@@ -134,33 +351,36 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={() => setActiveSubTab('chat')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeSubTab === 'chat'
                 ? 'bg-[#5145E5] text-white'
-                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] dark:text-slate-300 border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5]/40'
             }`}
           >
             <Bot className="w-3.5 h-3.5" />
             <span>Career Assistant</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveSubTab('resume')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeSubTab === 'resume'
                 ? 'bg-[#5145E5] text-white'
-                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] dark:text-slate-300 border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5]/40'
             }`}
           >
             <FileSearch className="w-3.5 h-3.5" />
             <span>AI Resume Analyzer</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveSubTab('matcher')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
               activeSubTab === 'matcher'
                 ? 'bg-[#5145E5] text-white'
-                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] border border-[#E7E9F4] dark:border-slate-700'
+                : 'bg-[#F7F8FF] dark:bg-slate-800 text-[#64748B] dark:text-slate-300 border border-[#E7E9F4] dark:border-slate-700 hover:border-[#5145E5]/40'
             }`}
           >
             <Target className="w-3.5 h-3.5" />
@@ -171,7 +391,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
       {aiStatus && !aiStatus.configured && (
         <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-          <KeyRound className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
             <strong>GEMINI_API_KEY is not configured on the server.</strong> Add{' '}
             <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">GEMINI_API_KEY</code>{' '}
@@ -182,36 +402,94 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
       {/* 1. Career Assistant Chat */}
       {activeSubTab === 'chat' && (
-        <div className="saas-card rounded-2xl p-5 flex flex-col h-[560px]">
-          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+        <div className="saas-card rounded-2xl p-5 flex flex-col h-[580px]">
+          {/* Chat toolbar */}
+          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E7E9F4] dark:border-slate-800">
+            <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-slate-400">
+              <Bot className="w-4 h-4 text-[#5145E5] dark:text-indigo-400" />
+              <span className="font-semibold text-[#172033] dark:text-white">
+                CareerOrbit AI Copilot
+              </span>
+              {aiStatus?.model && (
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B] dark:text-slate-300">
+                  {aiStatus.model}
+                </span>
+              )}
+            </div>
+            {hasSavedHistory && (
+              <button
+                type="button"
+                onClick={() => void handleClearChat()}
+                disabled={clearingHistory || chatLoading}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#64748B] dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer disabled:opacity-50"
               >
-                <div
-                  className={`max-w-[82%] p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed whitespace-pre-wrap ${
-                    m.role === 'user'
-                      ? 'bg-[#5145E5] text-white'
-                      : 'bg-[#F7F8FF] dark:bg-slate-900 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-800'
-                  }`}
-                >
-                  {m.content}
-                </div>
-              </div>
-            ))}
-            {chatLoading && (
-              <div className="flex items-center gap-2 text-xs text-[#64748B] p-2">
-                <Loader2 className="w-4 h-4 animate-spin text-[#5145E5]" />
-                <span>Thinking with Gemini AI...</span>
-              </div>
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{clearingHistory ? 'Clearing...' : 'Clear Chat'}</span>
+              </button>
             )}
           </div>
 
+          <div className="flex-1 overflow-y-auto space-y-4 pr-2">
+            {historyLoading ? (
+              <div className="flex items-center gap-2 text-xs text-[#64748B] dark:text-slate-400 p-2">
+                <Loader2 className="w-4 h-4 animate-spin text-[#5145E5]" />
+                <span>Loading conversation history...</span>
+              </div>
+            ) : (
+              messages.map((m, idx) => (
+                <div
+                  key={m.id || idx}
+                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] sm:max-w-[80%] p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                      m.role === 'user'
+                        ? 'bg-[#5145E5] text-white whitespace-pre-wrap'
+                        : 'bg-[#F7F8FF] dark:bg-slate-900 text-[#172033] dark:text-slate-200 border border-[#E7E9F4] dark:border-slate-800'
+                    }`}
+                  >
+                    {m.role === 'user' ? m.content : <FormattedMessageContent content={m.content} />}
+                  </div>
+                </div>
+              ))
+            )}
+
+            {chatLoading && (
+              <div className="flex justify-start">
+                <div className="inline-flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs text-[#64748B] dark:text-slate-300">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5145E5] dark:text-indigo-400 shrink-0" />
+                  <span>CareerOrbit AI Copilot is thinking...</span>
+                  <span className="inline-flex gap-0.5" aria-hidden="true">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#5145E5] animate-bounce [animation-delay:-0.2s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#5145E5] animate-bounce [animation-delay:-0.1s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#5145E5] animate-bounce" />
+                  </span>
+                </div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+
           {chatError && (
-            <div className="mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{chatError}</span>
+            <div
+              role="alert"
+              className="mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{chatError}</span>
+              </div>
+              {lastFailedPrompt && (
+                <button
+                  type="button"
+                  onClick={() => void sendPrompt(lastFailedPrompt, true)}
+                  disabled={chatLoading}
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Retry</span>
+                </button>
+              )}
             </div>
           )}
 
@@ -225,29 +503,33 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => setChatInput(prompt)}
-                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B] hover:text-[#5145E5] cursor-pointer"
+                  disabled={chatLoading}
+                  onClick={() => void sendPrompt(prompt)}
+                  className="text-[11px] px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#64748B] dark:text-slate-300 hover:text-[#5145E5] dark:hover:text-indigo-300 hover:border-[#5145E5]/40 cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {prompt}
                 </button>
               ))}
             </div>
 
-            <form onSubmit={handleSendChat} className="flex items-center gap-2">
-              <input
-                type="text"
+            <form onSubmit={handleSendChat} className="flex items-end gap-2">
+              <textarea
+                ref={inputRef}
+                rows={1}
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Ask CareerOrbit AI about roles, missing skills, or interview strategy..."
-                className="flex-1 px-4 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
+                onKeyDown={handleInputKeyDown}
+                placeholder="Ask CareerOrbit AI about roles, missing skills, or interview strategy... (Enter to send)"
+                aria-label="Message AI Career Copilot"
+                className="flex-1 px-4 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-500 focus:outline-none focus:border-[#5145E5] resize-none max-h-28"
               />
               <button
                 type="submit"
                 disabled={chatLoading || !chatInput.trim()}
-                className="px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
               >
-                <Send className="w-4 h-4" />
-                <span>Send</span>
+                {chatLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                <span>{chatLoading ? 'Sending' : 'Send'}</span>
               </button>
             </form>
           </div>
@@ -262,16 +544,18 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               Resume Content &amp; Target Track
             </h2>
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1.5">Target Role</label>
+              <label className="block text-xs font-semibold text-[#64748B] dark:text-slate-400 mb-1.5">
+                Target Role
+              </label>
               <input
                 type="text"
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
+                className="w-full px-3.5 py-2 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#64748B] mb-1.5">
+              <label className="block text-xs font-semibold text-[#64748B] dark:text-slate-400 mb-1.5">
                 Resume Text (synced from your profile or paste below)
               </label>
               <textarea
@@ -283,31 +567,39 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               />
             </div>
             {resumeError && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+              <div
+                role="alert"
+                className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"
+              >
                 {resumeError}
               </div>
             )}
             <button
+              type="button"
               onClick={handleAnalyzeResume}
               disabled={resumeLoading || !resumeText.trim()}
-              className="w-full py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               {resumeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>Run Gemini AI Resume Audit</span>
+              <span>{resumeLoading ? 'Analyzing Resume...' : 'Run Gemini AI Resume Audit'}</span>
             </button>
           </div>
 
           <div className="lg:col-span-6 saas-card rounded-2xl p-6 space-y-5">
             {resumeResult ? (
               <>
-                <div className="flex items-center justify-between pb-4 border-b border-[#E7E9F4] dark:border-slate-800">
+                <div className="flex items-center justify-between pb-4 border-b border-[#E7E9F4] dark:border-slate-800 gap-4">
                   <div>
-                    <div className="text-xs font-semibold text-[#64748B]">ATS Readiness Score</div>
-                    <div className="text-3xl font-extrabold text-[#5145E5] tabular-nums">
+                    <div className="text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                      ATS Readiness Score
+                    </div>
+                    <div className="text-3xl font-extrabold text-[#5145E5] dark:text-indigo-400 tabular-nums">
                       {resumeResult.atsScore}/100
                     </div>
                   </div>
-                  <div className="text-xs text-[#64748B] max-w-xs text-right">{resumeResult.summary}</div>
+                  <div className="text-xs text-[#64748B] dark:text-slate-300 max-w-xs text-right">
+                    {resumeResult.summary}
+                  </div>
                 </div>
 
                 <div>
@@ -315,9 +607,9 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                     Key Strengths
                   </h3>
                   <ul className="space-y-1.5 text-xs text-[#172033] dark:text-slate-300">
-                    {resumeResult.strengths.map((s, i) => (
+                    {(resumeResult.strengths || []).map((s, i) => (
                       <li key={i} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                         <span>{s}</span>
                       </li>
                     ))}
@@ -329,7 +621,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                     Actionable Improvements
                   </h3>
                   <ul className="space-y-1.5 text-xs text-[#172033] dark:text-slate-300">
-                    {resumeResult.improvements.map((imp, i) => (
+                    {(resumeResult.improvements || []).map((imp, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
                         <span>{imp}</span>
@@ -339,31 +631,34 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 </div>
 
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] mb-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400 mb-2">
                     Missing Keywords &amp; Suggested Career Paths
                   </h3>
                   <div className="flex flex-wrap gap-1.5 mb-3">
-                    {resumeResult.missingKeywords.map((kw) => (
+                    {(resumeResult.missingKeywords || []).map((kw) => (
                       <span
                         key={kw}
-                        className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#5145E5] font-semibold"
+                        className="text-xs px-2.5 py-1 rounded-lg bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#5145E5] dark:text-indigo-300 font-semibold"
                       >
                         +{kw}
                       </span>
                     ))}
                   </div>
-                  <div className="text-xs text-[#64748B]">
-                    Recommended Tracks: <strong className="text-[#172033] dark:text-white">{resumeResult.suggestedCareerPaths.join(' · ')}</strong>
+                  <div className="text-xs text-[#64748B] dark:text-slate-400">
+                    Recommended Tracks:{' '}
+                    <strong className="text-[#172033] dark:text-white">
+                      {(resumeResult.suggestedCareerPaths || []).join(' · ')}
+                    </strong>
                   </div>
                 </div>
               </>
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center py-12 space-y-3">
-                <FileSearch className="w-10 h-10 text-[#64748B]" />
+                <FileSearch className="w-10 h-10 text-[#64748B] dark:text-slate-500" />
                 <h3 className="text-sm font-bold text-[#172033] dark:text-white">
                   Ready for AI Resume Evaluation
                 </h3>
-                <p className="text-xs text-[#64748B] max-w-sm">
+                <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm">
                   Click &quot;Run Gemini AI Resume Audit&quot; to receive ATS scoring, missing keywords, and bullet refinements.
                 </p>
               </div>
@@ -377,13 +672,13 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         <div className="saas-card rounded-2xl p-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-end gap-4">
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-[#64748B] mb-1.5">
+              <label className="block text-xs font-semibold text-[#64748B] dark:text-slate-400 mb-1.5">
                 Select Opportunity from Database
               </label>
               <select
                 value={selectedOppId}
                 onChange={(e) => setSelectedOppId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-700 text-[#172033] dark:text-white focus:outline-none focus:border-[#5145E5]"
               >
                 {opportunities.map((opp) => (
                   <option key={opp.id} value={opp.id}>
@@ -393,17 +688,21 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               </select>
             </div>
             <button
+              type="button"
               onClick={handleMatchJd}
               disabled={matchLoading || !selectedOppId}
-              className="px-6 py-2.5 rounded-xl bg-[#06B6D4] hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer"
+              className="px-6 py-2.5 rounded-xl bg-[#06B6D4] hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 cursor-pointer transition-colors"
             >
               {matchLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
-              <span>Evaluate Resume vs JD</span>
+              <span>{matchLoading ? 'Evaluating Fit...' : 'Evaluate Resume vs JD'}</span>
             </button>
           </div>
 
           {matchError && (
-            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300"
+            >
               {matchError}
             </div>
           )}
@@ -411,24 +710,30 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
           {matchResult && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
               <div className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#64748B]">Fit Verdict</span>
-                  <span className="text-lg font-extrabold text-[#5145E5] tabular-nums">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase text-[#64748B] dark:text-slate-400">
+                    Fit Verdict
+                  </span>
+                  <span className="text-lg font-extrabold text-[#5145E5] dark:text-indigo-400 tabular-nums">
                     {matchResult.estimatedMatchPercent}% — {matchResult.fitVerdict}
                   </span>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">Matched Competencies</div>
+                  <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">
+                    Matched Competencies
+                  </div>
                   <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
-                    {matchResult.matchedCompetencies.map((c, i) => (
+                    {(matchResult.matchedCompetencies || []).map((c, i) => (
                       <li key={i}>• {c}</li>
                     ))}
                   </ul>
                 </div>
                 <div>
-                  <div className="text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">Missing Skills</div>
+                  <div className="text-xs font-bold text-amber-700 dark:text-amber-400 mb-1">
+                    Missing Skills
+                  </div>
                   <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
-                    {matchResult.missingSkills.map((m, i) => (
+                    {(matchResult.missingSkills || []).map((m, i) => (
                       <li key={i}>• {m}</li>
                     ))}
                   </ul>
@@ -437,7 +742,9 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
 
               <div className="p-4 rounded-xl bg-[#F7F8FF] dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 space-y-3">
                 <div>
-                  <div className="text-xs font-bold text-[#5145E5] mb-1">Tailored Cover Note</div>
+                  <div className="text-xs font-bold text-[#5145E5] dark:text-indigo-400 mb-1">
+                    Tailored Cover Note
+                  </div>
                   <p className="text-xs text-[#172033] dark:text-slate-300 leading-relaxed italic">
                     &quot;{matchResult.tailoredCoverNote}&quot;
                   </p>
@@ -445,7 +752,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 <div>
                   <div className="text-xs font-bold text-[#06B6D4] mb-1">Upskilling Action Plan</div>
                   <ul className="space-y-1 text-xs text-[#172033] dark:text-slate-300">
-                    {matchResult.upskillingPlan.map((step, i) => (
+                    {(matchResult.upskillingPlan || []).map((step, i) => (
                       <li key={i}>
                         {i + 1}. {step}
                       </li>

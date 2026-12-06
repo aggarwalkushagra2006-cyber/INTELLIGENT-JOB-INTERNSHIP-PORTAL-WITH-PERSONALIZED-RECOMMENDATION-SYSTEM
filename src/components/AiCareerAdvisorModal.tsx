@@ -185,7 +185,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
                   <span>Anticipated Technical Interview Questions</span>
                 </div>
                 <div className="space-y-2">
-                  {adviceContent.interviewQuestions.map((q, idx) => (
+                  {(adviceContent.interviewQuestions || []).map((q, idx) => (
                     <div
                       key={idx}
                       className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs text-[#172033] dark:text-slate-200 flex items-start gap-2.5"
@@ -206,7 +206,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
                   <span>Strategic Skill Preparation Tips</span>
                 </div>
                 <div className="space-y-2">
-                  {adviceContent.gapRecommendations.map((tip, idx) => (
+                  {(adviceContent.gapRecommendations || []).map((tip, idx) => (
                     <div
                       key={idx}
                       className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-[#E7E9F4] dark:border-slate-800 text-xs text-[#64748B] dark:text-slate-300 flex items-start gap-2.5"

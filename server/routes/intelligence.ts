@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { execute, queryAll, queryOne, runTransaction, upsertUserSkill } from '../db.ts';
 import {
   getCandidateProfileByUserId,
@@ -348,6 +348,10 @@ Return ONLY valid JSON:
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
         });
         const parsed = parseJsonObject<{
           summary?: string;
@@ -463,6 +467,10 @@ Return ONLY valid JSON:
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
         });
         const parsed = parseJsonObject<{ questions?: MockInterviewQuestion[] }>(response.text);
         if (!parsed?.questions || parsed.questions.length === 0) {
@@ -577,6 +585,10 @@ Return ONLY valid JSON:
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
         });
         const parsed = parseJsonObject<Partial<MockInterviewAnswerEval>>(response.text);
         if (parsed && typeof parsed.score === 'number') {
@@ -707,6 +719,10 @@ Include 3-4 skills per stage.`;
         const response = await ai.models.generateContent({
           model: GEMINI_MODEL,
           contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          },
         });
         const parsed = parseJsonObject<{ stages?: RoadmapStage[] }>(response.text);
         if (parsed?.stages && parsed.stages.length >= 2) {

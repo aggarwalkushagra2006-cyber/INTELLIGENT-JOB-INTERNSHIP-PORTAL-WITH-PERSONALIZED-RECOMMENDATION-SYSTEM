@@ -1,36 +1,42 @@
 @echo off
-title MatchPortal - Job and Internship Portal with Recommendation Engine
+title CareerOrbit AI - Job & Internship Portal
 echo ====================================================================
-echo    MatchPortal: Job and Internship Portal with AI Recommendation
+echo    CareerOrbit AI - Career Intelligence ^& Recruitment Platform
 echo ====================================================================
 echo.
 
-where python >nul 2>nul
-if %ERRORLEVEL% equ 0 (
-    set PY_CMD=python
-) else (
-    where py >nul 2>nul
-    if %ERRORLEVEL% equ 0 (
-        set PY_CMD=py
-    ) else (
-        echo [ERROR] Python is not found in your system PATH.
-        echo Please install Python 3.8+ from https://www.python.org/
+where npm >nul 2>nul
+if %ERRORLEVEL% neq 0 (
+    echo [ERROR] Node.js / npm is not found in your system PATH.
+    echo Please install Node.js 20 LTS or newer from https://nodejs.org/
+    pause
+    exit /b 1
+)
+
+echo [1/3] Checking Node.js and npm versions...
+node -v
+npm -v
+echo.
+
+if not exist "node_modules" (
+    echo [2/3] Installing dependencies with npm install...
+    call npm install
+    if %ERRORLEVEL% neq 0 (
+        echo [ERROR] npm install failed.
         pause
         exit /b 1
     )
+) else (
+    echo [2/3] Dependencies already installed.
+)
+echo.
+
+if not exist ".env" (
+    echo [NOTE] No .env file found. Copy .env.example to .env and set GEMINI_API_KEY for live Gemini AI features.
+    echo.
 )
 
-echo [1/3] Using Python: %PY_CMD%
-%PY_CMD% --version
-echo.
-
-echo [2/3] Checking and installing dependencies...
-%PY_CMD% -m pip install -r requirements.txt
-echo.
-
-echo [3/3] Launching Web Portal at http://127.0.0.1:5000 ...
-start "" http://127.0.0.1:5000
-
-%PY_CMD% app.py
-
+echo [3/3] Starting CareerOrbit AI at http://localhost:3000 ...
+start "" http://localhost:3000
+call npm run dev
 pause
