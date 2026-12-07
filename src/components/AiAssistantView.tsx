@@ -136,7 +136,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   opportunities,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'resume' | 'matcher'>('chat');
-  const [aiStatus, setAiStatus] = useState<{ configured: boolean; model: string } | null>(null);
+  const [aiStatus, setAiStatus] = useState<{ configured: boolean } | null>(null);
 
   const greetingMessage = useMemo<AiChatMessageItem>(
     () => ({
@@ -248,7 +248,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
       const res = await aiApi.chat(trimmed, apiHistory);
       const replyText = (res.reply || '').trim();
       if (!replyText) {
-        throw new ApiError('Received an empty response from Gemini AI. Please retry.', 502, 'AI_EMPTY_RESPONSE');
+        throw new ApiError('CareerOrbit AI returned an empty response. Please retry.', 502, 'AI_EMPTY_RESPONSE');
       }
       setMessages([
         ...nextHistory,
@@ -268,7 +268,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
           setChatError(err.message);
         }
       } else {
-        setChatError('Unable to reach Gemini AI service. Please check your connection and try again.');
+        setChatError('Unable to reach CareerOrbit AI service. Please check your connection and try again.');
       }
     } finally {
       setChatLoading(false);
@@ -339,7 +339,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         <div className="space-y-1">
           <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5] dark:text-[#FF806F] flex items-center gap-1.5">
             <Sparkles className="w-4 h-4" />
-            <span>Server-Side Gemini AI Suite</span>
+            <span>CareerOrbit AI Intelligence Suite</span>
           </div>
           <h1 className="text-2xl font-extrabold text-[#172033] dark:text-[#F8FAFC]">
             AI Career Copilot &amp; Resume Intelligence
@@ -393,9 +393,9 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
           <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
-            <strong>GEMINI_API_KEY is not configured on the server.</strong> Add{' '}
-            <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">GEMINI_API_KEY</code>{' '}
-            to your <code className="font-mono">.env</code> file (or AI Studio Secrets) and restart the server to activate live Gemini responses.
+            <strong>AI Copilot is not configured on the server.</strong> Add your server AI key to{' '}
+            <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">.env</code>{' '}
+            and restart the server to activate live responses.
           </div>
         </div>
       )}
@@ -410,11 +410,6 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               <span className="font-semibold text-[#172033] dark:text-[#F8FAFC]">
                 CareerOrbit AI Copilot
               </span>
-              {aiStatus?.model && (
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#F7F8FF] dark:bg-[#142238] border border-[#E7E9F4] dark:border-[#FF806F]/25 text-[#64748B] dark:text-[#FFA18F]">
-                  {aiStatus.model}
-                </span>
-              )}
             </div>
             {hasSavedHistory && (
               <button
@@ -581,7 +576,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               className="dark-coral-btn w-full py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition-all"
             >
               {resumeLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>{resumeLoading ? 'Analyzing Resume...' : 'Run Gemini AI Resume Audit'}</span>
+              <span>{resumeLoading ? 'Analyzing Resume...' : 'Run CareerOrbit AI Resume Audit'}</span>
             </button>
           </div>
 
@@ -659,7 +654,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                   Ready for AI Resume Evaluation
                 </h3>
                 <p className="text-xs text-[#64748B] dark:text-slate-400 max-w-sm">
-                  Click &quot;Run Gemini AI Resume Audit&quot; to receive ATS scoring, missing keywords, and bullet refinements.
+                  Click &quot;Run CareerOrbit AI Resume Audit&quot; to receive ATS scoring, missing keywords, and bullet refinements.
                 </p>
               </div>
             )}

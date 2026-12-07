@@ -46,7 +46,7 @@ export const ResumeBuilderModal: React.FC<ResumeBuilderModalProps> = ({
     projects: [
       {
         title: 'Job/Internship Portal with AI Recommendation System',
-        techStack: 'React, TypeScript, Tailwind CSS, Gemini AI, Vector Matching',
+        techStack: 'React, TypeScript, Tailwind CSS, AI Engine, Vector Matching',
         description: 'Architected a production-grade career platform with deep navy gradient aesthetics, transparent Indian INR stipend listings, and real-time skill gap analysis.',
       },
       {

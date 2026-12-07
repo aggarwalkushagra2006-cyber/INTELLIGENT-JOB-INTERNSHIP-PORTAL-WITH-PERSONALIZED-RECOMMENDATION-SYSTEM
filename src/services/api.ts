@@ -93,10 +93,25 @@ async function request<T>(
 
   const text = await res.text();
   let data: Record<string, unknown> = {};
-  try {
-    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
-  } catch {
-    data = { error: text || 'Unexpected server response.' };
+  let parsedAsJson = false;
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+      parsedAsJson = true;
+    } catch {
+      const trimmed = text.trimStart();
+      if (trimmed.startsWith('<!') || trimmed.startsWith('<html')) {
+        data = {
+          code: 'INVALID_API_RESPONSE',
+          error:
+            'Received HTML instead of an API response. Make sure you started the full-stack server with "npm run dev" (port 3000).',
+        };
+      } else {
+        data = { error: text || 'Unexpected server response.' };
+      }
+    }
+  } else {
+    parsedAsJson = true;
   }
 
   if (!res.ok) {
@@ -104,6 +119,14 @@ async function request<T>(
       String(data.error || `Request failed (${res.status})`),
       res.status,
       typeof data.code === 'string' ? data.code : undefined
+    );
+  }
+
+  if (!parsedAsJson) {
+    throw new ApiError(
+      String(data.error || 'Server returned a non-JSON response. Please retry.'),
+      502,
+      typeof data.code === 'string' ? data.code : 'INVALID_API_RESPONSE'
     );
   }
 
@@ -478,7 +501,7 @@ export interface AiChatMessageItem {
 }
 
 export const aiApi = {
-  status: () => request<{ configured: boolean; model: string }>('/api/ai/status'),
+  status: () => request<{ configured: boolean }>('/api/ai/status'),
 
   getChatHistory: () => request<{ messages: AiChatMessageItem[] }>('/api/ai/chat/history'),
 
@@ -488,31 +511,31 @@ export const aiApi = {
     }),
 
   chat: (message: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
-    request<{ reply: string; model?: string; messageId?: string; createdAt?: string }>('/api/ai/chat', {
+    request<{ reply: string; messageId?: string; createdAt?: string }>('/api/ai/chat', {
       method: 'POST',
       body: JSON.stringify({ message, history }),
-      timeoutMs: 90_000,
+      timeoutMs: 110_000,
     }),
 
   analyzeResume: (resumeText: string, targetRole?: string) =>
     request<{ analysis: AiResumeAnalysisResult }>('/api/ai/resume-analysis', {
       method: 'POST',
       body: JSON.stringify({ resumeText, targetRole }),
-      timeoutMs: 90_000,
+      timeoutMs: 110_000,
     }),
 
   matchResumeToJd: (opportunityId: string, resumeText?: string) =>
     request<{ matchAnalysis: AiMatchAnalysisResult; opportunity: Opportunity }>('/api/ai/match-analysis', {
       method: 'POST',
       body: JSON.stringify({ opportunityId, resumeText }),
-      timeoutMs: 90_000,
+      timeoutMs: 110_000,
     }),
 
   interviewPrep: (opportunityId: string) =>
     request<{ prep: AiInterviewPrepResult }>('/api/ai/interview-prep', {
       method: 'POST',
       body: JSON.stringify({ opportunityId }),
-      timeoutMs: 90_000,
+      timeoutMs: 110_000,
     }),
 };
 

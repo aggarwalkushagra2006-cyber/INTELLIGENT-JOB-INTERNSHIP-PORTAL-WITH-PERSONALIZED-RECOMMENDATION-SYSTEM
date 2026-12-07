@@ -6,10 +6,12 @@ import { getCandidateProfileByUserId, getOpportunityById, listOpportunities } fr
 import { computeRecommendationsForProfile } from '../recommendationEngine.ts';
 import { requireAuth, type AuthenticatedRequest } from './auth.ts';
 
-const GEMINI_MODEL = 'gemini-4-hydrogen';
-const GEMINI_TIMEOUT_MS = 75_000;
+const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
+const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+const GEMINI_ATTEMPT_TIMEOUT_MS = 35_000;
+const GEMINI_TOTAL_BUDGET_MS = 95_000;
 
-function getGeminiClient(): GoogleGenAI | null {
+export function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY' || apiKey.length < 10) {
     return null;
@@ -24,13 +26,18 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+async function withTimeout<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  timeoutMs: number
+): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      promise,
+      operation(controller.signal),
       new Promise<T>((_resolve, reject) => {
         timer = setTimeout(() => {
+          controller.abort();
           reject(new Error('GEMINI_REQUEST_TIMEOUT'));
         }, timeoutMs);
       }),
@@ -40,7 +47,118 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
   }
 }
 
-function formatGeminiError(err: unknown, fallback: string): { status: number; code: string; error: string } {
+function isTransientGeminiError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err || '');
+  const lower = raw.toLowerCase();
+  return (
+    raw === 'GEMINI_REQUEST_TIMEOUT' ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('"code":503') ||
+    lower.includes('503') ||
+    lower.includes('econnreset') ||
+    lower.includes('fetch failed')
+  );
+}
+
+export async function generateWithFailover(
+  ai: GoogleGenAI,
+  params: {
+    contents: unknown;
+    systemInstruction?: string;
+    responseMimeType?: string;
+  }
+) {
+  const startedAt = Date.now();
+  const attempts: Array<{ model: string; useLowThinking: boolean; backoffMs: number }> = [
+    { model: GEMINI_PRIMARY_MODEL, useLowThinking: true, backoffMs: 500 },
+    { model: GEMINI_FALLBACK_MODEL, useLowThinking: false, backoffMs: 1200 },
+    { model: GEMINI_PRIMARY_MODEL, useLowThinking: true, backoffMs: 2200 },
+    { model: GEMINI_FALLBACK_MODEL, useLowThinking: false, backoffMs: 0 },
+  ];
+
+  let lastErr: unknown;
+  let lastTransientErr: unknown;
+  for (let i = 0; i < attempts.length; i++) {
+    const elapsed = Date.now() - startedAt;
+    const remaining = GEMINI_TOTAL_BUDGET_MS - elapsed;
+    if (remaining < 5_000) break;
+
+    const { model, useLowThinking, backoffMs } = attempts[i];
+    const attemptTimeout = Math.min(GEMINI_ATTEMPT_TIMEOUT_MS, remaining);
+
+    try {
+      return await withTimeout(
+        (abortSignal) =>
+          ai.models.generateContent({
+            model,
+            contents: params.contents as Parameters<typeof ai.models.generateContent>[0]['contents'],
+            config: {
+              abortSignal,
+              ...(params.systemInstruction ? { systemInstruction: params.systemInstruction } : {}),
+              ...(params.responseMimeType ? { responseMimeType: params.responseMimeType } : {}),
+              ...(useLowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+            },
+          }),
+        attemptTimeout
+      );
+    } catch (err) {
+      lastErr = err;
+      const transient = isTransientGeminiError(err);
+      if (transient) lastTransientErr = err;
+      const raw = err instanceof Error ? err.message : String(err || '');
+      const lower = raw.toLowerCase();
+      const isNotFound =
+        lower.includes('not_found') ||
+        lower.includes('is not found') ||
+        lower.includes('404');
+
+      if (i < attempts.length - 1 && (transient || isNotFound)) {
+        const waitMs = Math.min(backoffMs, Math.max(0, remaining - 5_000));
+        if (waitMs > 0) {
+          await new Promise((resolve) => setTimeout(resolve, waitMs));
+        }
+        continue;
+      }
+      throw lastTransientErr || err;
+    }
+  }
+  throw lastTransientErr || lastErr;
+}
+
+function logGeminiFailure(route: string, formatted: { status: number; code: string; error: string }, err: unknown): void {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (formatted.code === 'AI_TIMEOUT' || formatted.code === 'AI_OVERLOADED' || formatted.code === 'AI_RATE_LIMITED') {
+    console.warn(`[AI Copilot ${route}]: ${formatted.code} (${formatted.status})`);
+  } else {
+    console.error(`[AI Copilot ${route} error]:`, raw);
+  }
+}
+
+export function extractResponseText(response: {
+  text?: string;
+  candidates?: Array<{
+    finishReason?: string;
+    content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+  }>;
+}): { text: string; finishReason?: string } {
+  const direct = (response.text || '').trim();
+  if (direct) {
+    return { text: direct, finishReason: response.candidates?.[0]?.finishReason };
+  }
+  const candidate = response.candidates?.[0];
+  const parts = candidate?.content?.parts || [];
+  const joined = parts
+    .filter((p) => !p.thought && typeof p.text === 'string')
+    .map((p) => p.text!.trim())
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+  return { text: joined, finishReason: candidate?.finishReason };
+}
+
+export function formatGeminiError(err: unknown, fallback: string): { status: number; code: string; error: string } {
   const raw = err instanceof Error ? err.message : fallback;
   const lower = raw.toLowerCase();
 
@@ -48,7 +166,19 @@ function formatGeminiError(err: unknown, fallback: string): { status: number; co
     return {
       status: 504,
       code: 'AI_TIMEOUT',
-      error: 'Gemini AI took too long to respond. Please retry with a shorter or more specific prompt.',
+      error: 'CareerOrbit AI took too long to respond. Please retry with a shorter or more specific prompt.',
+    };
+  }
+  if (
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('"code":503')
+  ) {
+    return {
+      status: 503,
+      code: 'AI_OVERLOADED',
+      error: 'CareerOrbit AI is currently busy due to high traffic. Please wait a few seconds and click Retry.',
     };
   }
   if (
@@ -61,35 +191,34 @@ function formatGeminiError(err: unknown, fallback: string): { status: number; co
     return {
       status: 502,
       code: 'AI_AUTH_ERROR',
-      error:
-        'Gemini API key was rejected or lacks permission. Verify GEMINI_API_KEY in AI Studio Secrets (or your local .env file) and restart the server.',
+      error: 'Server AI configuration is invalid or unauthorized. Please verify your server environment key and restart.',
     };
   }
   if (lower.includes('resource_exhausted') || lower.includes('quota') || lower.includes('429')) {
     return {
       status: 429,
       code: 'AI_RATE_LIMITED',
-      error: 'Gemini API rate limit or quota exceeded. Please wait a moment and try again.',
+      error: 'AI request limit reached. Please wait a moment and try again.',
     };
   }
   if (lower.includes('not_found') || lower.includes('is not found') || lower.includes('404')) {
     return {
       status: 502,
       code: 'AI_MODEL_UNAVAILABLE',
-      error: `The configured Gemini model (${GEMINI_MODEL}) is not accessible with the current API key.`,
+      error: 'CareerOrbit AI service is temporarily unavailable for this configuration.',
     };
   }
   if (lower.includes('fetch failed') || lower.includes('enotfound') || lower.includes('econnreset')) {
     return {
       status: 502,
       code: 'AI_NETWORK_ERROR',
-      error: 'Could not reach the Gemini AI service. Check your internet connection and retry.',
+      error: 'Could not reach the CareerOrbit AI service. Check your internet connection and retry.',
     };
   }
   return {
     status: 502,
     code: 'AI_UPSTREAM_ERROR',
-    error: `Gemini AI service error: ${raw}`,
+    error: 'CareerOrbit AI encountered a temporary error. Please click Retry.',
   };
 }
 
@@ -124,7 +253,6 @@ export function createAiRouter(): Router {
     const client = getGeminiClient();
     res.json({
       configured: Boolean(client),
-      model: GEMINI_MODEL,
     });
   });
 
@@ -167,7 +295,7 @@ export function createAiRouter(): Router {
       res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error:
-          'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY to your .env file (or AI Studio Secrets) and restart the server.',
+          'CareerOrbit AI is not configured on the server. Add your API key to .env and restart the server.',
       });
       return;
     }
@@ -212,7 +340,8 @@ ${topRolesContext || 'No active recommendations computed yet'}
 Guidelines:
 - Give clear, structured, actionable advice tailored to their profile and the live portal roles above.
 - Keep responses concise and scannable using short bullet points where helpful.
-- Never invent portal listings that are not in the context above; when suggesting general roles, label them clearly as general advice.`;
+- Never invent portal listings that are not in the context above; when suggesting general roles, label them clearly as general advice.
+- You are strictly CareerOrbit AI Copilot. Never mention underlying model names, version IDs, or external AI providers if asked who you are.`;
 
     // Build structured multi-turn contents using official user/model roles
     const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
@@ -231,23 +360,30 @@ Guidelines:
     }
 
     try {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents,
-          config: {
-            systemInstruction,
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        }),
-        GEMINI_TIMEOUT_MS
-      );
+      let reply = '';
+      let finishReason: string | undefined;
 
-      const reply = (response.text || '').trim();
+      for (let emptyRetry = 0; emptyRetry < 2; emptyRetry++) {
+        const response = await generateWithFailover(ai, {
+          contents,
+          systemInstruction,
+        });
+        const extracted = extractResponseText(response);
+        reply = extracted.text;
+        finishReason = extracted.finishReason;
+        if (reply) break;
+        if (finishReason === 'SAFETY' || finishReason === 'RECITATION') break;
+        await new Promise((resolve) => setTimeout(resolve, 400));
+      }
+
       if (!reply) {
+        const reasonHint =
+          finishReason === 'SAFETY'
+            ? 'Your prompt could not be processed. Please rephrase your question.'
+            : 'CareerOrbit AI returned an empty response. Please click Retry or rephrase your question.';
         res.status(502).json({
           code: 'AI_EMPTY_RESPONSE',
-          error: 'Gemini AI returned an empty response. Please try rephrasing your question.',
+          error: reasonHint,
         });
         return;
       }
@@ -268,13 +404,12 @@ Guidelines:
 
       res.json({
         reply,
-        model: GEMINI_MODEL,
         messageId: assistantMsgId,
         createdAt: nowAssistant,
       });
     } catch (err) {
-      console.error('[AI Copilot /chat error]:', err instanceof Error ? err.message : err);
-      const formatted = formatGeminiError(err, 'Gemini request failed.');
+      const formatted = formatGeminiError(err, 'CareerOrbit AI request failed.');
+      logGeminiFailure('/chat', formatted, err);
       res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
     }
   });
@@ -286,7 +421,7 @@ Guidelines:
       res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error:
-          'GEMINI_API_KEY is not configured on the server. Add it in .env or Secrets to run Gemini Resume Analysis.',
+          'Server AI key is not configured. Configure it in server environment variables to run CareerOrbit AI Resume Analysis.',
       });
       return;
     }
@@ -318,17 +453,11 @@ Return ONLY valid JSON matching this schema (no markdown fences):
 }`;
 
     try {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        }),
-        GEMINI_TIMEOUT_MS
-      );
+      const response = await generateWithFailover(ai, {
+        contents: prompt,
+        responseMimeType: 'application/json',
+      });
+      const { text: rawJson } = extractResponseText(response);
       const parsed = parseJsonObject<{
         atsScore: number;
         summary: string;
@@ -336,16 +465,16 @@ Return ONLY valid JSON matching this schema (no markdown fences):
         improvements: string[];
         missingKeywords: string[];
         suggestedCareerPaths: string[];
-      }>(response.text);
+      }>(rawJson);
 
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected format from Gemini AI. Please retry.' });
+        res.status(502).json({ error: 'Received an unexpected format from CareerOrbit AI. Please retry.' });
         return;
       }
       res.json({ analysis: parsed });
     } catch (err) {
-      console.error('[AI Copilot /resume-analysis error]:', err instanceof Error ? err.message : err);
-      const formatted = formatGeminiError(err, 'Gemini resume analysis failed.');
+      const formatted = formatGeminiError(err, 'CareerOrbit AI resume analysis failed.');
+      logGeminiFailure('/resume-analysis', formatted, err);
       res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
     }
   });
@@ -356,7 +485,7 @@ Return ONLY valid JSON matching this schema (no markdown fences):
     if (!ai) {
       res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
-        error: 'GEMINI_API_KEY is not configured on the server. Add it in .env or Secrets to use Gemini JD Matching.',
+        error: 'Server AI key is not configured. Configure it in server environment variables to use CareerOrbit AI JD Matching.',
       });
       return;
     }
@@ -394,26 +523,19 @@ Return ONLY valid JSON (no markdown fences):
 }`;
 
     try {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        }),
-        GEMINI_TIMEOUT_MS
-      );
-      const parsed = parseJsonObject<Record<string, unknown>>(response.text);
+      const response = await generateWithFailover(ai, {
+        contents: prompt,
+        responseMimeType: 'application/json',
+      });
+      const parsed = parseJsonObject<Record<string, unknown>>(extractResponseText(response).text);
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected response format from Gemini AI.' });
+        res.status(502).json({ error: 'Received an unexpected response format from CareerOrbit AI.' });
         return;
       }
       res.json({ matchAnalysis: parsed, opportunity: opp });
     } catch (err) {
-      console.error('[AI Copilot /match-analysis error]:', err instanceof Error ? err.message : err);
-      const formatted = formatGeminiError(err, 'Gemini match analysis failed.');
+      const formatted = formatGeminiError(err, 'CareerOrbit AI match analysis failed.');
+      logGeminiFailure('/match-analysis', formatted, err);
       res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
     }
   });
@@ -425,7 +547,7 @@ Return ONLY valid JSON (no markdown fences):
       res.status(503).json({
         code: 'AI_NOT_CONFIGURED',
         error:
-          'GEMINI_API_KEY is not configured on the server. Add it in .env or Secrets to generate live Gemini interview prep.',
+          'Server AI key is not configured. Configure it in server environment variables to generate live CareerOrbit AI interview prep.',
       });
       return;
     }
@@ -458,26 +580,19 @@ Return ONLY valid JSON (no markdown fences):
 }`;
 
     try {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model: GEMINI_MODEL,
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
-        }),
-        GEMINI_TIMEOUT_MS
-      );
-      const parsed = parseJsonObject<Record<string, unknown>>(response.text);
+      const response = await generateWithFailover(ai, {
+        contents: prompt,
+        responseMimeType: 'application/json',
+      });
+      const parsed = parseJsonObject<Record<string, unknown>>(extractResponseText(response).text);
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected format from Gemini AI.' });
+        res.status(502).json({ error: 'Received an unexpected format from CareerOrbit AI.' });
         return;
       }
       res.json({ prep: parsed });
     } catch (err) {
-      console.error('[AI Copilot /interview-prep error]:', err instanceof Error ? err.message : err);
-      const formatted = formatGeminiError(err, 'Gemini interview prep failed.');
+      const formatted = formatGeminiError(err, 'CareerOrbit AI interview prep failed.');
+      logGeminiFailure('/interview-prep', formatted, err);
       res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
     }
   });

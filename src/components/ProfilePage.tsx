@@ -508,7 +508,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
               <span>Resume Document &amp; Semantic Index</span>
             </h2>
             <p className="text-xs text-[#64748B]">
-              Uploaded resume text feeds both the TF-IDF Recommendation Engine and Gemini Resume Analyzer.
+              Uploaded resume text feeds both the TF-IDF Recommendation Engine and CareerOrbit AI Resume Analyzer.
             </p>
           </div>
           <div className="flex items-center gap-2">

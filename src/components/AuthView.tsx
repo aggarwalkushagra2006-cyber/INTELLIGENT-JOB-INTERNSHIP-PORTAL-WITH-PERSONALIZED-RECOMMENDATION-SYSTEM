@@ -244,7 +244,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
           <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#06B6D4] uppercase tracking-wider">
               <Sparkles className="w-4 h-4" />
-              <span>Skill Vector + TF-IDF Cosine + Gemini AI</span>
+              <span>Skill Vector + TF-IDF Cosine + CareerOrbit AI</span>
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#172033] dark:text-white leading-tight">

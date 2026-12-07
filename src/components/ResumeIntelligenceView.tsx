@@ -130,7 +130,7 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
       }
       onNotify?.({
         type: 'success',
-        title: enhanceWithGemini ? 'Gemini-Enhanced ATS Report Ready' : 'ATS Report Ready',
+        title: enhanceWithGemini ? 'AI-Enhanced ATS Report Ready' : 'ATS Report Ready',
         message: `Scored ${res.report.atsScore}/100 for ${res.report.targetRole}.`,
       });
     } catch (err) {
@@ -318,12 +318,12 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
                 className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold border border-[#5145E5] text-[#5145E5] dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 hover:bg-indigo-100/70 disabled:opacity-60 cursor-pointer"
                 title={
                   geminiConfigured === false
-                    ? 'Requires GEMINI_API_KEY configured on the server'
-                    : 'Enhance report with live Gemini AI critique'
+                    ? 'Requires server AI key to be configured'
+                    : 'Enhance report with live CareerOrbit AI critique'
                 }
               >
                 <Sparkles className="w-4 h-4" />
-                <span>+ Gemini Deep Review</span>
+                <span>+ AI Deep Review</span>
               </button>
             </div>
           </div>
@@ -400,7 +400,7 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
                         </div>
                       </div>
                       <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-[#5145E5] dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                        {report.engine === 'gemini-enhanced' ? 'ATS + Gemini AI' : 'Backend ATS Engine'}
+                        {report.engine === 'gemini-enhanced' ? 'ATS + CareerOrbit AI' : 'Backend ATS Engine'}
                       </span>
                     </div>
 
@@ -431,7 +431,7 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
                 <div className="saas-card rounded-2xl p-5 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
                   <div className="text-xs font-bold uppercase tracking-wider text-[#5145E5] flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4" />
-                    <span>Gemini AI Executive Review</span>
+                    <span>CareerOrbit AI Executive Review</span>
                   </div>
                   <p className="text-xs sm:text-sm text-[#172033] dark:text-slate-200 leading-relaxed">
                     {report.geminiSummary}

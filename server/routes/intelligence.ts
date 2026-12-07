@@ -1,6 +1,11 @@
 import crypto from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import {
+  extractResponseText,
+  formatGeminiError,
+  generateWithFailover,
+  getGeminiClient,
+} from './ai.ts';
 import { execute, queryAll, queryOne, runTransaction, upsertUserSkill } from '../db.ts';
 import {
   getCandidateProfileByUserId,
@@ -43,23 +48,6 @@ import type {
   ResumeIntelligenceReport,
   RoadmapStage,
 } from '../../src/types/index.ts';
-
-const GEMINI_MODEL = 'gemini-4-hydrogen';
-
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY' || apiKey.trim().length < 10) {
-    return null;
-  }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
 
 function parseJsonObject<T>(rawText: string | undefined): T | null {
   if (!rawText) return null;
@@ -327,7 +315,7 @@ export function createIntelligenceRouter(): Router {
       if (!ai) {
         res.status(503).json({
           code: 'AI_NOT_CONFIGURED',
-          error: 'GEMINI_API_KEY is not configured on the server. Run Standard ATS Analysis or configure GEMINI_API_KEY in .env / Secrets for Gemini-enhanced critique.',
+          error: 'Server AI key is not configured. Run Standard ATS Analysis or configure the server environment key for AI-enhanced critique.',
         });
         return;
       }
@@ -345,19 +333,16 @@ Return ONLY valid JSON:
   "strengths": ["strength 1", "strength 2", "strength 3"],
   "improvements": ["specific rewrite or bullet improvement 1", "improvement 2", "improvement 3"]
 }`;
-        const response = await ai.models.generateContent({
-          model: GEMINI_MODEL,
+        const response = await generateWithFailover(ai, {
           contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
+          responseMimeType: 'application/json',
         });
+        const { text } = extractResponseText(response);
         const parsed = parseJsonObject<{
           summary?: string;
           strengths?: string[];
           improvements?: string[];
-        }>(response.text);
+        }>(text);
         if (parsed) {
           report.engine = 'gemini-enhanced';
           report.geminiSummary = parsed.summary;
@@ -365,8 +350,8 @@ Return ONLY valid JSON:
           report.geminiImprovements = Array.isArray(parsed.improvements) ? parsed.improvements : [];
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Gemini request failed.';
-        res.status(502).json({ error: `Gemini AI service error: ${msg}` });
+        const formatted = formatGeminiError(err, 'CareerOrbit AI resume analysis failed.');
+        res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
         return;
       }
     }
@@ -444,7 +429,7 @@ Return ONLY valid JSON:
       if (!ai) {
         res.status(503).json({
           code: 'AI_NOT_CONFIGURED',
-          error: 'GEMINI_API_KEY is not configured on the server. Use Structured Question Bank mode or configure GEMINI_API_KEY in .env / Secrets.',
+          error: 'Server AI key is not configured. Use Structured Question Bank mode or configure the server environment key.',
         });
         return;
       }
@@ -464,17 +449,14 @@ Return ONLY valid JSON:
     }
   ]
 }`;
-        const response = await ai.models.generateContent({
-          model: GEMINI_MODEL,
+        const response = await generateWithFailover(ai, {
           contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
+          responseMimeType: 'application/json',
         });
-        const parsed = parseJsonObject<{ questions?: MockInterviewQuestion[] }>(response.text);
+        const { text } = extractResponseText(response);
+        const parsed = parseJsonObject<{ questions?: MockInterviewQuestion[] }>(text);
         if (!parsed?.questions || parsed.questions.length === 0) {
-          res.status(502).json({ error: 'Received an unexpected question format from Gemini AI. Please retry.' });
+          res.status(502).json({ error: 'Received an unexpected question format from CareerOrbit AI. Please retry.' });
           return;
         }
         questions = parsed.questions.slice(0, 5).map((q, idx) => ({
@@ -486,8 +468,8 @@ Return ONLY valid JSON:
         }));
         generatedBy = 'gemini-ai';
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Gemini request failed.';
-        res.status(502).json({ error: `Gemini AI service error: ${msg}` });
+        const formatted = formatGeminiError(err, 'CareerOrbit AI question generation failed.');
+        res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
         return;
       }
     } else {
@@ -562,7 +544,7 @@ Return ONLY valid JSON:
       if (!ai) {
         res.status(503).json({
           code: 'AI_NOT_CONFIGURED',
-          error: 'GEMINI_API_KEY is not configured on the server. Turn off Gemini evaluator to score with the local rubric engine.',
+          error: 'Server AI key is not configured. Turn off live AI evaluator to score with the local rubric engine.',
         });
         return;
       }
@@ -582,15 +564,12 @@ Return ONLY valid JSON:
   "improvements": ["specific actionable improvement 1", "improvement 2"],
   "feedback": "Concise 2-sentence hiring manager critique"
 }`;
-        const response = await ai.models.generateContent({
-          model: GEMINI_MODEL,
+        const response = await generateWithFailover(ai, {
           contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
+          responseMimeType: 'application/json',
         });
-        const parsed = parseJsonObject<Partial<MockInterviewAnswerEval>>(response.text);
+        const { text } = extractResponseText(response);
+        const parsed = parseJsonObject<Partial<MockInterviewAnswerEval>>(text);
         if (parsed && typeof parsed.score === 'number') {
           evaluation = {
             ...evaluation,
@@ -605,8 +584,8 @@ Return ONLY valid JSON:
           };
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Gemini request failed.';
-        res.status(502).json({ error: `Gemini AI service error: ${msg}` });
+        const formatted = formatGeminiError(err, 'CareerOrbit AI answer evaluation failed.');
+        res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
         return;
       }
     }
@@ -693,7 +672,7 @@ Return ONLY valid JSON:
       if (!ai) {
         res.status(503).json({
           code: 'AI_NOT_CONFIGURED',
-          error: 'GEMINI_API_KEY is not configured on the server. Generate a Portal Data Roadmap or configure GEMINI_API_KEY in .env / Secrets.',
+          error: 'Server AI key is not configured. Generate a Portal Data Roadmap or configure the server environment key.',
         });
         return;
       }
@@ -716,15 +695,12 @@ Return ONLY valid JSON:
   ]
 }
 Include 3-4 skills per stage.`;
-        const response = await ai.models.generateContent({
-          model: GEMINI_MODEL,
+        const response = await generateWithFailover(ai, {
           contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          },
+          responseMimeType: 'application/json',
         });
-        const parsed = parseJsonObject<{ stages?: RoadmapStage[] }>(response.text);
+        const { text } = extractResponseText(response);
+        const parsed = parseJsonObject<{ stages?: RoadmapStage[] }>(text);
         if (parsed?.stages && parsed.stages.length >= 2) {
           const userSet = new Set((profile?.skills || []).map((s) => s.toLowerCase()));
           stages = parsed.stages.slice(0, 3).map((st, idx) => {
@@ -749,8 +725,8 @@ Include 3-4 skills per stage.`;
           generatedBy = 'gemini-ai';
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Gemini request failed.';
-        res.status(502).json({ error: `Gemini AI service error: ${msg}` });
+        const formatted = formatGeminiError(err, 'CareerOrbit AI roadmap generation failed.');
+        res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
         return;
       }
     }

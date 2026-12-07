@@ -55,7 +55,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
           setIsUnconfigured(true);
           setErrorMsg(err.message);
         } else {
-          setErrorMsg(err instanceof Error ? err.message : 'Unable to generate Gemini interview intelligence.');
+          setErrorMsg(err instanceof Error ? err.message : 'Unable to generate AI interview intelligence.');
         }
       } finally {
         if (isMounted) {
@@ -90,7 +90,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
                   AI Career Copilot &amp; Interview Intelligence
                 </h3>
                 <span className="text-[11px] font-semibold text-[#5145E5] dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-200 dark:border-indigo-800">
-                  Gemini Server AI
+                  CareerOrbit AI
                 </span>
               </div>
               <p className="text-xs text-[#64748B] dark:text-slate-400">
@@ -138,7 +138,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
             <div className="py-14 text-center space-y-3">
               <Loader2 className="w-8 h-8 text-[#5145E5] dark:text-indigo-400 animate-spin mx-auto" />
               <p className="text-xs text-[#64748B] dark:text-slate-300">
-                Synthesizing role-specific questions and interview strategy via Gemini AI...
+                Synthesizing role-specific questions and interview strategy via CareerOrbit AI...
               </p>
             </div>
           ) : errorMsg ? (
@@ -151,7 +151,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
                 )}
                 <span>
                   {isUnconfigured
-                    ? 'Server Gemini API Key Required'
+                    ? 'Server AI Key Required'
                     : 'Unable to Generate Live AI Briefing'}
                 </span>
               </div>
@@ -160,8 +160,7 @@ export const AiCareerAdvisorModal: React.FC<AiCareerAdvisorModalProps> = ({
               </p>
               {isUnconfigured && (
                 <p className="text-[11px] text-[#64748B] dark:text-slate-400">
-                  Set <code className="font-mono bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded">GEMINI_API_KEY</code> in{' '}
-                  <code className="font-mono">.env</code> and restart the server to unlock live AI interview coaching.
+                  Configure your server AI key in the environment file and restart the server to unlock live CareerOrbit AI interview coaching.
                 </p>
               )}
             </div>

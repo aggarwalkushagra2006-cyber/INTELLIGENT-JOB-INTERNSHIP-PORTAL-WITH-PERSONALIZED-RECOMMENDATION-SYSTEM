@@ -277,7 +277,7 @@ export const MockInterviewView: React.FC<MockInterviewViewProps> = ({
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold border border-[#5145E5] text-[#5145E5] dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 disabled:opacity-60 cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>Generate Custom Loop with Gemini AI</span>
+                  <span>Generate Custom Loop with CareerOrbit AI</span>
                 </button>
               </div>
             </div>
@@ -383,7 +383,7 @@ export const MockInterviewView: React.FC<MockInterviewViewProps> = ({
                         onChange={(e) => setUseGeminiEval(e.target.checked)}
                         className="rounded accent-[#5145E5]"
                       />
-                      <span>Evaluate with live Gemini AI (uses server key)</span>
+                      <span>Evaluate with live CareerOrbit AI (uses server key)</span>
                     </label>
 
                     <div className="flex items-center gap-2">
@@ -432,7 +432,7 @@ export const MockInterviewView: React.FC<MockInterviewViewProps> = ({
                             </div>
                             <div className="text-[11px] text-[#64748B]">
                               {currentEval.evaluatedBy === 'gemini-ai'
-                                ? 'Evaluated by Gemini AI'
+                                ? 'Evaluated by CareerOrbit AI'
                                 : 'Evaluated by Rubric Engine'}
                             </div>
                           </div>

@@ -795,7 +795,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 },
                 {
                   title: 'AI Copilot & ATS Builder',
-                  desc: 'Built-in ATS resume sheet synced with your profile plus optional Gemini AI career review.',
+                  desc: 'Built-in ATS resume sheet synced with your profile plus optional CareerOrbit AI career review.',
                   icon: Sparkles,
                 },
               ].map((card) => {

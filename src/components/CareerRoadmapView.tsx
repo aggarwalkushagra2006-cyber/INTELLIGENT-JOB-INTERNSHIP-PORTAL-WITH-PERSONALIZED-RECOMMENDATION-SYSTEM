@@ -195,7 +195,7 @@ export const CareerRoadmapView: React.FC<CareerRoadmapViewProps> = ({
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-[#5145E5] text-[#5145E5] dark:text-indigo-300 bg-indigo-50/70 dark:bg-indigo-950/40 disabled:opacity-60 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Gemini AI</span>
+              <span>CareerOrbit AI</span>
             </button>
           </div>
         </div>
