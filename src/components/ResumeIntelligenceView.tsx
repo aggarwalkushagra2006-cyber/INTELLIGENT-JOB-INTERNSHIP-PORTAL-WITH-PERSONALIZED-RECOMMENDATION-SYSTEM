@@ -76,16 +76,26 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedExt = /\.(txt|md|pdf|docx?|rtf)$/i;
+    if (!allowedExt.test(file.name)) {
+      setError('Unsupported file format. Please upload a .txt, .md, .pdf, .docx, or .rtf file.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('File is too large (max 5 MB). Please upload a smaller file or paste your resume text.');
+      return;
+    }
     setFilename(file.name);
     setError(null);
 
     try {
       const text = await file.text();
-      // Filter binary PDF streams gracefully; plain text / markdown works directly
+      // Filter binary PDF/DOCX streams gracefully; plain text / markdown works directly
       const printable = text.replace(/[^\x20-\x7E\r\n\t]/g, ' ').replace(/\s{3,}/g, '\n').trim();
-      if (file.name.toLowerCase().endsWith('.pdf') && printable.length < 80) {
+      const lowerName = file.name.toLowerCase();
+      if ((lowerName.endsWith('.pdf') || lowerName.endsWith('.docx') || lowerName.endsWith('.doc')) && printable.length < 80) {
         setError(
-          'This PDF uses compressed streams. Please paste the copied resume text into the editor below for accurate ATS parsing.'
+          'This document uses compressed binary streams. Please copy-paste the resume text into the editor below for accurate ATS analysis.'
         );
         return;
       }
@@ -184,16 +194,68 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
                 <FileText className="w-4 h-4 text-[#5145E5]" />
                 <span>Resume Content</span>
               </h2>
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#5145E5] dark:text-indigo-300 hover:border-[#5145E5] cursor-pointer">
-                <Upload className="w-3.5 h-3.5" />
-                <span>Upload .txt / .md</span>
-                <input
-                  type="file"
-                  accept=".txt,.md,.pdf"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                />
-              </label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFilename('Sample_FullStack_Candidate_Resume.txt');
+                    setError(null);
+                    setResumeText(
+                      `Aarav Sharma
+Bengaluru, Karnataka | aarav.sharma@example.com | +91 98765 43210 | github.com/aarav-dev
+
+SUMMARY
+Computer Science undergraduate and Full Stack Developer with hands-on experience building React, TypeScript, Node.js, and Python applications. Delivered measurable performance gains across 3 production-style web platforms.
+
+EDUCATION
+B.Tech in Computer Science & Engineering — National Institute of Technology (2022 – 2026) | CGPA: 8.7/10
+
+SKILLS
+Languages: TypeScript, JavaScript, Python, Java, SQL
+Frontend: React, Next.js, Tailwind CSS, HTML5, CSS3, Recharts
+Backend & Data: Node.js, Express, FastAPI, PostgreSQL, MongoDB, Redis, REST APIs
+Tools & Cloud: Git, Docker, AWS (EC2/S3), Linux, CI/CD, Figma
+
+EXPERIENCE
+Software Engineering Intern — FinEdge Cloud Labs (May 2025 – Aug 2025)
+- Built 12 reusable React and TypeScript dashboard components, reducing UI render latency by 34%.
+- Designed 8 Node.js + PostgreSQL REST API endpoints with indexed queries, cutting p95 response time from 420ms to 145ms.
+- Automated unit and API integration tests, achieving 88% code coverage across core payment modules.
+
+PROJECTS
+CareerOrbit AI — Job & Internship Recommendation Portal
+- Engineered hybrid skill-overlap and TF-IDF cosine similarity matching engine across 80+ roles.
+- Built real-time ATS resume analyzer, mock interview rubric scorer, and interactive Recharts analytics.
+
+SmartQueue — Distributed Task Scheduler
+- Implemented Redis-backed worker queue in Python FastAPI processing 5,000+ background jobs/hour with retry backoff.
+
+CERTIFICATIONS
+- AWS Certified Cloud Practitioner (2025)
+- Meta Front-End Developer Professional Certificate (2024)`
+                    );
+                    onNotify?.({
+                      type: 'info',
+                      title: 'Sample Resume Loaded',
+                      message: 'Click "Run ATS Score" to generate a full demo readiness report.',
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Load Sample</span>
+                </button>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#F7F8FF] dark:bg-slate-800 border border-[#E7E9F4] dark:border-slate-700 text-[#5145E5] dark:text-indigo-300 hover:border-[#5145E5] cursor-pointer">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload</span>
+                  <input
+                    type="file"
+                    accept=".txt,.md,.pdf,.docx,.doc,.rtf"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
 
             <div className="text-[11px] text-[#64748B] dark:text-slate-400 flex items-center justify-between">
@@ -422,6 +484,9 @@ export const ResumeIntelligenceView: React.FC<ResumeIntelligenceViewProps> = ({
                         </div>
                       ))}
                     </div>
+                    <p className="text-[11px] text-[#64748B] dark:text-slate-400 pt-1">
+                      Note: This score is an independent readiness estimate generated from keyword coverage, structure, and readability checks — it is not an official score from any specific employer&apos;s ATS.
+                    </p>
                   </div>
                 </div>
               </div>

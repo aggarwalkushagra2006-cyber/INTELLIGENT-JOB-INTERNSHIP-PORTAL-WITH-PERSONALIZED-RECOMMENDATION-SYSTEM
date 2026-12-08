@@ -7,9 +7,11 @@ import { initDatabase } from './server/db.ts';
 import { createAuthRouter } from './server/routes/auth.ts';
 import { createPortalRouter } from './server/routes/portal.ts';
 import { createAdminRouter } from './server/routes/admin.ts';
-import { createAiRouter } from './server/routes/ai.ts';
+import { createAiRouter, getGeminiClient } from './server/routes/ai.ts';
 import { createIntelligenceRouter } from './server/routes/intelligence.ts';
 import { createRecruiterRouter } from './server/routes/recruiter.ts';
+import { createLiveJobsRouter, getLiveJobsConfigSummary } from './server/routes/liveJobs.ts';
+import { applySecurityHeaders, createRateLimiter } from './server/security.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,7 +24,29 @@ async function startServer() {
   const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
   app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(applySecurityHeaders);
   app.use(express.json({ limit: '10mb' }));
+
+  // Lightweight structured logging for /api errors and slow calls
+  app.use('/api', (req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      const ms = Date.now() - start;
+      if (res.statusCode >= 500 || ms > 5000) {
+        console.warn(
+          JSON.stringify({
+            level: res.statusCode >= 500 ? 'error' : 'warn',
+            method: req.method,
+            path: req.originalUrl.split('?')[0],
+            status: res.statusCode,
+            durationMs: ms,
+          })
+        );
+      }
+    });
+    next();
+  });
 
   // Same-origin / explicit origin support with credentials (no wildcard with credentials)
   app.use((req, res, next) => {
@@ -41,17 +65,37 @@ async function startServer() {
     next();
   });
 
+  const authLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 60,
+    message: 'Too many authentication attempts. Please wait a minute and retry.',
+  });
+  const aiLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 30,
+    message: 'AI request rate limit reached. Please wait a moment before sending another prompt.',
+  });
+  const liveJobsLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 45,
+    message: 'Too many live job feed requests. Please wait a few seconds and retry.',
+  });
+
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
       status: 'ok',
       service: 'CareerOrbit AI Portal',
       database: 'sqlite',
+      aiConfigured: Boolean(getGeminiClient()),
+      liveJobs: getLiveJobsConfigSummary(),
+      uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
   });
 
-  app.use('/api/auth', createAuthRouter());
-  app.use('/api/ai', createAiRouter());
+  app.use('/api/auth', authLimiter, createAuthRouter());
+  app.use('/api/ai', aiLimiter, createAiRouter());
+  app.use('/api/live-jobs', liveJobsLimiter, createLiveJobsRouter());
   app.use('/api/recruiter', createRecruiterRouter());
   app.use('/api/admin', createAdminRouter());
   app.use('/api', createPortalRouter());

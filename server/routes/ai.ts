@@ -4,10 +4,11 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import { execute, queryAll } from '../db.ts';
 import { getCandidateProfileByUserId, getOpportunityById, listOpportunities } from '../dataAccess.ts';
 import { computeRecommendationsForProfile } from '../recommendationEngine.ts';
+import { analyzeResumeAts } from '../intelligence.ts';
 import { requireAuth, type AuthenticatedRequest } from './auth.ts';
 
-const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
-const GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+const GEMINI_PRIMARY_MODEL = (process.env.AI_PRIMARY_MODEL || '').trim() || 'gemini-4-hydrogen';
+const GEMINI_FALLBACK_MODEL = (process.env.AI_FALLBACK_MODEL || '').trim() || 'gemini-3.1-flash-lite';
 const GEMINI_ATTEMPT_TIMEOUT_MS = 35_000;
 const GEMINI_TOTAL_BUDGET_MS = 95_000;
 
@@ -253,8 +254,73 @@ export function createAiRouter(): Router {
     const client = getGeminiClient();
     res.json({
       configured: Boolean(client),
+      demoMode: !client,
     });
   });
+
+  function buildDemoChatReply(req: AuthenticatedRequest, message: string): string {
+    const userId = req.authUser!.id;
+    const profile = getCandidateProfileByUserId(userId);
+    const opportunities = listOpportunities();
+    const topRecs = profile ? computeRecommendationsForProfile(profile, opportunities).slice(0, 3) : [];
+    const firstName = (profile?.name || req.authUser!.name || 'there').split(' ')[0];
+    const skills = profile?.skills || [];
+    const q = message.toLowerCase();
+
+    const matchedLines = topRecs
+      .map((r) => {
+        const opp = opportunities.find((o) => o.id === r.opportunityId);
+        if (!opp) return null;
+        return `- **${opp.title}** at **${opp.company}** (${opp.location} · ${opp.workMode} · ${opp.compensation.amount}) — **${r.score}% match**${
+          r.missingSkills.length ? ` · Learn next: \`${r.missingSkills.slice(0, 2).join('`, `')}\`` : ''
+        }`;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const missingPool = Array.from(
+      new Set(topRecs.flatMap((r) => r.missingSkills))
+    ).slice(0, 4);
+
+    if (/\b(who are you|what are you|model|introduce)\b/.test(q)) {
+      return `Hi ${firstName}! I'm **CareerOrbit AI Copilot** *(running in Local Demo Mode right now)*. I analyze your profile skills, portal opportunities, and ATS metrics locally to help with job matches, interview prep, resumes, and roadmaps.`;
+    }
+    if (/\b(salary|stipend|ctc|lpa|package|pay|negotiat)\b/.test(q)) {
+      return `### Indicative Compensation Guidance (India · Demo Estimate)\n- **Internships (Tech/AI):** Typically ₹15,000 – ₹45,000/month depending on city, company stage, and role.\n- **Fresher Software / Full Stack (0–1 yr):** Often ₹5 – ₹12 LPA (higher at product companies).\n- **Data / AI-ML (0–2 yrs):** Commonly ₹6 – ₹14 LPA.\n\n*Note: These are sample market estimates, not guaranteed offers. Check the **Salary Insights** tab for charts built from active portal listings.*`;
+    }
+    if (/\b(interview|pitch|question|dsa|hr|behavioral)\b/.test(q)) {
+      const role = profile?.preferredRoles?.[0] || profile?.headline || 'Software Engineer';
+      return `### Quick Interview Prep for **${role}** *(Demo Advisor)*\n1. **30-Second Pitch:** *"Hi, I'm ${profile?.name || firstName}, focused on ${role} with hands-on skills in ${skills.slice(0, 4).join(', ') || 'modern web & backend development'}. I enjoy shipping reliable, measurable projects and am excited to contribute to your team."*\n2. **Technical Focus:** Be ready to explain one architecture trade-off, API error handling, and database indexing from your strongest project.\n3. **Behavioral Prompt (STAR):** Prepare one story where you debugged a tricky production or project issue under a deadline.\n\nTip: Open the **Mock Interview** tab for full rubric-scored Q&A offline.`;
+    }
+    if (/\b(resume|ats|cv|bullet)\b/.test(q)) {
+      return `### Resume Quick Checklist *(Demo Advisor)*\n- **Lead with quantified impact:** Replace *"Worked on React app"* with *"Built 6 reusable React/TypeScript views, cutting page load time by 32%."*\n- **Mirror target keywords:** Based on your top portal matches, consider highlighting or adding ${missingPool.length ? missingPool.map((s) => `\`${s}\``).join(', ') : '`TypeScript`, `SQL`, `Docker`'}.\n- **Keep formatting ATS-clean:** Single column, standard section headings (*Education, Skills, Projects, Experience*), and consistent dates.\n\nRun a full local score anytime in the **Resume Analyzer** tab!`;
+    }
+    if (/\b(roadmap|learn|skill|gap|plan|week|month)\b/.test(q)) {
+      return `### 4-Week Focused Skill Plan *(Demo Advisor)*\n- **Your current strengths:** ${skills.slice(0, 6).join(', ') || 'Add skills in your Profile to personalize this further'}\n- **Highest-leverage skills to add next:** ${missingPool.length ? missingPool.map((s) => `**${s}**`).join(', ') : '**System Design, Docker, Automated Testing**'}\n- **Week 1–2:** Complete core tutorials & build a mini-project using ${missingPool[0] || 'Docker & REST APIs'}.\n- **Week 3:** Add tests, documentation, and deploy a live demo link.\n- **Week 4:** Update your resume bullets and run 2 sessions in **Mock Interview**.\n\nOpen **Career Roadmap** to track milestone checkboxes persistently.`;
+    }
+
+    return `### Personalized Matches for ${firstName} *(Local Demo Mode)*\nBased on your profile skills (${skills.slice(0, 5).join(', ') || 'not listed yet'}), here are your top active portal matches:\n\n${matchedLines || '- Add skills in **Profile** to compute personalized recommendations.'}\n\n${
+      missingPool.length
+        ? `**Next skills to boost your match score:** ${missingPool.map((s) => `\`${s}\``).join(', ')}\n\n`
+        : ''
+    }*Live AI is currently offline or unconfigured, so this answer was generated locally from your real profile & portal data.*`;
+  }
+
+  function persistChatTurn(userId: string, message: string, reply: string) {
+    const nowUser = new Date().toISOString();
+    const nowAssistant = new Date(Date.now() + 1).toISOString();
+    const userMsgId = `chat_${crypto.randomUUID()}`;
+    const assistantMsgId = `chat_${crypto.randomUUID()}`;
+    execute(
+      `INSERT INTO ai_chat_messages (id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)`,
+      [userMsgId, userId, 'user', message, nowUser]
+    );
+    execute(
+      `INSERT INTO ai_chat_messages (id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)`,
+      [assistantMsgId, userId, 'assistant', reply, nowAssistant]
+    );
+    return { assistantMsgId, nowAssistant };
+  }
 
   // 1a. Load persisted Copilot chat history
   router.get('/chat/history', (req: AuthenticatedRequest, res: Response) => {
@@ -288,31 +354,9 @@ export function createAiRouter(): Router {
     res.json({ cleared: true });
   });
 
-  // 1c. AI Career Assistant Chat (multi-turn, persistent)
-  router.post('/chat', async (req: AuthenticatedRequest, res: Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        code: 'AI_NOT_CONFIGURED',
-        error:
-          'CareerOrbit AI is not configured on the server. Add your API key to .env and restart the server.',
-      });
-      return;
-    }
-
-    const message = String(req.body?.message || '').trim();
-    if (!message) {
-      res.status(400).json({ error: 'Message cannot be empty.' });
-      return;
-    }
-    if (message.length > 4000) {
-      res.status(400).json({ error: 'Message is too long. Please keep prompts under 4,000 characters.' });
-      return;
-    }
-
+  function buildCopilotContext(req: AuthenticatedRequest, message: string) {
     const userId = req.authUser!.id;
-    const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-12) : [];
-
+    const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-14) : [];
     const profile = getCandidateProfileByUserId(userId);
     const opportunities = listOpportunities();
     const topRecs = profile ? computeRecommendationsForProfile(profile, opportunities).slice(0, 5) : [];
@@ -326,38 +370,66 @@ export function createAiRouter(): Router {
       .filter(Boolean)
       .join('\n');
 
-    const systemInstruction = `You are CareerOrbit AI Career Copilot, a practical, concise, data-grounded career advisor for tech job and internship seekers.
+    const educationSummary = profile?.education?.trim() || 'Not specified';
+
+    const systemInstruction = `You are CareerOrbit AI Career Copilot, an expert, practical, data-grounded career advisor for job and internship seekers across India and global remote roles.
 Candidate Profile:
 - Name: ${profile?.name || req.authUser!.name}
-- Role: ${req.authUser!.role}
+- Account Role: ${req.authUser!.role}
 - Headline: ${profile?.headline || 'Candidate'}
+- Education: ${educationSummary}
+- Target Roles: ${(profile?.preferredRoles || []).join(', ') || 'Open'}
 - Skills: ${(profile?.skills || []).join(', ') || 'Not specified'}
-- Preferred Locations: ${(profile?.preferredLocations || []).join(', ') || 'Flexible'}
+- Preferred Locations: ${(profile?.preferredLocations || []).join(', ') || 'All India / Remote'}
 - Experience: ${profile?.experienceYears || 0} years
-- Top Live Portal Matches:
+- Resume Uploaded: ${profile?.resumeText && profile.resumeText.length > 50 ? 'Yes' : 'No'}
+- Top Portal Matches:
 ${topRolesContext || 'No active recommendations computed yet'}
 
-Guidelines:
-- Give clear, structured, actionable advice tailored to their profile and the live portal roles above.
-- Keep responses concise and scannable using short bullet points where helpful.
-- Never invent portal listings that are not in the context above; when suggesting general roles, label them clearly as general advice.
+Capabilities & Guidelines:
+- Help with technical questions, career paths, placements, resume critiques, mock interview Q&A, skill gap plans, salary range guidance, and job/internship strategy.
+- Give clear, structured, actionable advice tailored to the candidate's profile and skills using Markdown headings, short bullet points, and code blocks when helpful.
+- Never invent portal job listings or guaranteed salary numbers; when sharing general market salary guidance, label it clearly as an estimate.
+- Never claim a resume readiness score is an official score from any employer's ATS.
 - You are strictly CareerOrbit AI Copilot. Never mention underlying model names, version IDs, or external AI providers if asked who you are.`;
 
-    // Build structured multi-turn contents using official user/model roles
     const contents: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
     for (const item of rawHistory) {
       const text = typeof item?.content === 'string' ? item.content.trim() : '';
       if (!text) continue;
       const role: 'user' | 'model' = item?.role === 'user' ? 'user' : 'model';
-      // Skip leading assistant greeting before the first user turn
       if (contents.length === 0 && role === 'model') continue;
       contents.push({ role, parts: [{ text: text.slice(0, 3000) }] });
     }
-    // Avoid duplicating the current message if caller already appended it to history
     const lastTurn = contents[contents.length - 1];
     if (!lastTurn || lastTurn.role !== 'user' || lastTurn.parts[0]?.text !== message) {
       contents.push({ role: 'user', parts: [{ text: message }] });
     }
+
+    return { userId, systemInstruction, contents };
+  }
+
+  // 1c. AI Career Assistant Chat (non-streaming multi-turn, persistent + Demo Mode fallback)
+  router.post('/chat', async (req: AuthenticatedRequest, res: Response) => {
+    const message = String(req.body?.message || '').trim();
+    if (!message) {
+      res.status(400).json({ error: 'Message cannot be empty.' });
+      return;
+    }
+    if (message.length > 4000) {
+      res.status(400).json({ error: 'Message is too long. Please keep prompts under 4,000 characters.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      const reply = buildDemoChatReply(req, message);
+      const { assistantMsgId, nowAssistant } = persistChatTurn(req.authUser!.id, message, reply);
+      res.json({ reply, messageId: assistantMsgId, createdAt: nowAssistant, demoMode: true });
+      return;
+    }
+
+    const { userId, systemInstruction, contents } = buildCopilotContext(req, message);
 
     try {
       let reply = '';
@@ -377,55 +449,196 @@ Guidelines:
       }
 
       if (!reply) {
-        const reasonHint =
-          finishReason === 'SAFETY'
-            ? 'Your prompt could not be processed. Please rephrase your question.'
-            : 'CareerOrbit AI returned an empty response. Please click Retry or rephrase your question.';
-        res.status(502).json({
-          code: 'AI_EMPTY_RESPONSE',
-          error: reasonHint,
-        });
+        if (finishReason === 'SAFETY') {
+          res.status(400).json({
+            code: 'AI_BLOCKED',
+            error: 'Your prompt could not be processed. Please rephrase your question.',
+          });
+          return;
+        }
+        const fallbackReply = buildDemoChatReply(req, message);
+        const { assistantMsgId, nowAssistant } = persistChatTurn(userId, message, fallbackReply);
+        res.json({ reply: fallbackReply, messageId: assistantMsgId, createdAt: nowAssistant, demoMode: true });
         return;
       }
 
-      const nowUser = new Date().toISOString();
-      const nowAssistant = new Date(Date.now() + 1).toISOString();
-      const userMsgId = `chat_${crypto.randomUUID()}`;
-      const assistantMsgId = `chat_${crypto.randomUUID()}`;
-
-      execute(
-        `INSERT INTO ai_chat_messages (id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)`,
-        [userMsgId, userId, 'user', message, nowUser]
-      );
-      execute(
-        `INSERT INTO ai_chat_messages (id, user_id, role, content, created_at) VALUES (?, ?, ?, ?, ?)`,
-        [assistantMsgId, userId, 'assistant', reply, nowAssistant]
-      );
-
+      const { assistantMsgId, nowAssistant } = persistChatTurn(userId, message, reply);
       res.json({
         reply,
         messageId: assistantMsgId,
         createdAt: nowAssistant,
+        demoMode: false,
       });
     } catch (err) {
       const formatted = formatGeminiError(err, 'CareerOrbit AI request failed.');
       logGeminiFailure('/chat', formatted, err);
-      res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
+      // Graceful Demo Mode fallback so chat never hits a dead end when external API is unavailable
+      const fallbackReply = buildDemoChatReply(req, message);
+      const { assistantMsgId, nowAssistant } = persistChatTurn(userId, message, fallbackReply);
+      res.json({
+        reply: fallbackReply,
+        messageId: assistantMsgId,
+        createdAt: nowAssistant,
+        demoMode: true,
+      });
     }
   });
 
-  // 2. AI Resume Analysis
-  router.post('/resume-analysis', async (req: AuthenticatedRequest, res: Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        code: 'AI_NOT_CONFIGURED',
-        error:
-          'Server AI key is not configured. Configure it in server environment variables to run CareerOrbit AI Resume Analysis.',
-      });
+  // 1d. AI Career Assistant Chat (Server-Sent Events real-time streaming + Demo Mode fallback)
+  router.post('/chat/stream', async (req: AuthenticatedRequest, res: Response) => {
+    const message = String(req.body?.message || '').trim();
+    if (!message) {
+      res.status(400).json({ error: 'Message cannot be empty.' });
+      return;
+    }
+    if (message.length > 4000) {
+      res.status(400).json({ error: 'Message is too long. Please keep prompts under 4,000 characters.' });
       return;
     }
 
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const sendEvent = (payload: Record<string, unknown>) => {
+      if (!res.writableEnded) {
+        res.write(`data: ${JSON.stringify(payload)}\n\n`);
+      }
+    };
+
+    const sendDemoFallbackStream = () => {
+      const fallbackReply = buildDemoChatReply(req, message);
+      const { assistantMsgId, nowAssistant } = persistChatTurn(req.authUser!.id, message, fallbackReply);
+      sendEvent({ delta: fallbackReply });
+      sendEvent({ done: true, messageId: assistantMsgId, createdAt: nowAssistant, demoMode: true });
+      if (!res.writableEnded) res.end();
+    };
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      sendDemoFallbackStream();
+      return;
+    }
+
+    const { userId, systemInstruction, contents } = buildCopilotContext(req, message);
+
+    const controller = new AbortController();
+    let clientClosed = false;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientClosed = true;
+        controller.abort();
+      }
+    });
+
+    const attempts: Array<{ model: string; useLowThinking: boolean }> = [
+      { model: GEMINI_PRIMARY_MODEL, useLowThinking: GEMINI_PRIMARY_MODEL.includes('gemini-4') },
+      { model: GEMINI_FALLBACK_MODEL, useLowThinking: false },
+    ];
+
+    let fullReply = '';
+    let lastErr: unknown;
+
+    try {
+      for (let i = 0; i < attempts.length; i++) {
+        if (clientClosed) break;
+        const { model, useLowThinking } = attempts[i];
+        const timeoutTimer = setTimeout(() => controller.abort(), GEMINI_ATTEMPT_TIMEOUT_MS);
+
+        try {
+          const stream = await ai.models.generateContentStream({
+            model,
+            contents,
+            config: {
+              abortSignal: controller.signal,
+              systemInstruction,
+              ...(useLowThinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+            },
+          });
+
+          for await (const chunk of stream) {
+            if (clientClosed) break;
+            const c = chunk as {
+              text?: string;
+              candidates?: Array<{
+                content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+              }>;
+            };
+            const parts = c.candidates?.[0]?.content?.parts || [];
+            const deltaText =
+              parts.length > 0
+                ? parts
+                    .filter((p) => p && !p.thought && typeof p.text === 'string')
+                    .map((p) => p.text || '')
+                    .join('')
+                : typeof c.text === 'string'
+                ? c.text
+                : '';
+            if (deltaText) {
+              fullReply += deltaText;
+              sendEvent({ delta: deltaText });
+            }
+          }
+
+          clearTimeout(timeoutTimer);
+          if (fullReply.trim().length > 0) {
+            break;
+          }
+        } catch (err) {
+          clearTimeout(timeoutTimer);
+          lastErr = err;
+          if (clientClosed || fullReply.trim().length > 0) {
+            break;
+          }
+          const raw = err instanceof Error ? err.message : String(err || '');
+          const lower = raw.toLowerCase();
+          const canRetry =
+            isTransientGeminiError(err) ||
+            lower.includes('not_found') ||
+            lower.includes('is not found') ||
+            lower.includes('404');
+          if (i < attempts.length - 1 && canRetry) {
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      if (clientClosed) {
+        if (!res.writableEnded) res.end();
+        return;
+      }
+
+      const trimmedReply = fullReply.trim();
+      if (!trimmedReply) {
+        if (lastErr) {
+          const formatted = formatGeminiError(lastErr, 'CareerOrbit AI request failed.');
+          logGeminiFailure('/chat/stream', formatted, lastErr);
+        }
+        sendDemoFallbackStream();
+        return;
+      }
+
+      const { assistantMsgId, nowAssistant } = persistChatTurn(userId, message, trimmedReply);
+      sendEvent({
+        done: true,
+        messageId: assistantMsgId,
+        createdAt: nowAssistant,
+        demoMode: false,
+      });
+      res.end();
+    } catch (err) {
+      const formatted = formatGeminiError(err, 'CareerOrbit AI streaming failed.');
+      logGeminiFailure('/chat/stream', formatted, err);
+      sendDemoFallbackStream();
+    }
+  });
+
+  // 2. AI Resume Analysis (with local ATS Demo Mode fallback)
+  router.post('/resume-analysis', async (req: AuthenticatedRequest, res: Response) => {
     const profile = getCandidateProfileByUserId(req.authUser!.id);
     const resumeText = String(req.body?.resumeText || profile?.resumeText || '').trim();
     const targetRole = String(
@@ -433,7 +646,60 @@ Guidelines:
     ).trim();
 
     if (!resumeText) {
-      res.status(400).json({ error: 'Please paste or upload your resume text before running AI analysis.' });
+      res.status(400).json({ error: 'Please paste or upload your resume text before running analysis.' });
+      return;
+    }
+
+    const buildDemoResumePayload = () => {
+      const report = analyzeResumeAts({
+        resumeText,
+        filename: 'Resume.txt',
+        targetRole,
+        profile,
+        allOpportunities: listOpportunities(),
+      });
+      const derivedStrengths: string[] = [];
+      if (report.detectedSkills.length > 0) {
+        derivedStrengths.push(
+          `Detected ${report.detectedSkills.length} relevant skills: ${report.detectedSkills.slice(0, 5).join(', ')}.`
+        );
+      }
+      if (report.quantifiedMetricsCount > 0) {
+        derivedStrengths.push(
+          `Includes ${report.quantifiedMetricsCount} quantified impact metric${report.quantifiedMetricsCount === 1 ? '' : 's'}.`
+        );
+      }
+      if (report.actionVerbsFound.length > 0) {
+        derivedStrengths.push(
+          `Strong action verbs found: ${report.actionVerbsFound.slice(0, 4).join(', ')}.`
+        );
+      }
+      const completeSections = report.sections
+        .filter((s) => s.status === 'present')
+        .map((s) => s.section);
+      if (completeSections.length > 0) {
+        derivedStrengths.push(`Key sections present: ${completeSections.slice(0, 4).join(', ')}.`);
+      }
+
+      return {
+        atsScore: report.atsScore,
+        summary: `Demo Mode readiness estimate: ${report.atsScore}/100 for ${targetRole} (${report.wordCount} words, ${report.detectedSkills.length} skills detected, ${report.quantifiedMetricsCount} quantified metrics). Not an official employer ATS score.`,
+        strengths:
+          derivedStrengths.length > 0
+            ? derivedStrengths.slice(0, 4)
+            : ['Clear plain-text resume structure suitable for automated parsing.'],
+        improvements:
+          report.suggestions.length > 0
+            ? report.suggestions.slice(0, 4)
+            : ['Add quantified percentages/metrics to top project bullets.'],
+        missingKeywords: report.missingKeywords.slice(0, 6),
+        suggestedCareerPaths: [targetRole, 'Full Stack Developer', 'Software Engineer'],
+      };
+    };
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.json({ analysis: buildDemoResumePayload(), demoMode: true });
       return;
     }
 
@@ -468,28 +734,19 @@ Return ONLY valid JSON matching this schema (no markdown fences):
       }>(rawJson);
 
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected format from CareerOrbit AI. Please retry.' });
+        res.json({ analysis: buildDemoResumePayload(), demoMode: true });
         return;
       }
-      res.json({ analysis: parsed });
+      res.json({ analysis: parsed, demoMode: false });
     } catch (err) {
       const formatted = formatGeminiError(err, 'CareerOrbit AI resume analysis failed.');
       logGeminiFailure('/resume-analysis', formatted, err);
-      res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
+      res.json({ analysis: buildDemoResumePayload(), demoMode: true });
     }
   });
 
-  // 3. AI Resume-to-JD Match Analysis
+  // 3. AI Resume-to-JD Match Analysis (with local Demo Mode fallback)
   router.post('/match-analysis', async (req: AuthenticatedRequest, res: Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        code: 'AI_NOT_CONFIGURED',
-        error: 'Server AI key is not configured. Configure it in server environment variables to use CareerOrbit AI JD Matching.',
-      });
-      return;
-    }
-
     const opp = getOpportunityById(String(req.body?.opportunityId || ''));
     if (!opp) {
       res.status(404).json({ error: 'Selected opportunity not found.' });
@@ -498,6 +755,36 @@ Return ONLY valid JSON matching this schema (no markdown fences):
 
     const profile = getCandidateProfileByUserId(req.authUser!.id);
     const resumeText = String(req.body?.resumeText || profile?.resumeText || '').trim();
+
+    const buildDemoMatch = () => {
+      const lowerResume = resumeText.toLowerCase();
+      const userSkills = new Set((profile?.skills || []).map((s) => s.toLowerCase()));
+      const matched = opp.requiredSkills.filter(
+        (sk) => userSkills.has(sk.toLowerCase()) || lowerResume.includes(sk.toLowerCase())
+      );
+      const missing = opp.requiredSkills.filter((sk) => !matched.includes(sk));
+      const pct = opp.requiredSkills.length
+        ? Math.round((matched.length / opp.requiredSkills.length) * 100)
+        : 65;
+      return {
+        fitVerdict: pct >= 75 ? 'Strong Fit (Demo)' : pct >= 45 ? 'Moderate Fit (Demo)' : 'Stretch Role (Demo)',
+        estimatedMatchPercent: pct,
+        matchedCompetencies: matched.length ? matched : ['Transferable software engineering fundamentals'],
+        missingSkills: missing,
+        tailoredCoverNote: `Dear ${opp.company} Hiring Team, I am excited to apply for the ${opp.title} position. My hands-on experience in ${matched.slice(0, 3).join(', ') || 'modern development'} aligns directly with your core requirements, and I would welcome the chance to contribute from day one.`,
+        upskillingPlan: [
+          missing[0] ? `Build a focused mini-project highlighting ${missing[0]} within 7 days.` : 'Add 2 quantified impact bullets to your top project.',
+          missing[1] ? `Review core concepts and interview questions for ${missing[1]}.` : 'Practice system design trade-offs for this stack.',
+          `Tailor your resume summary explicitly for ${opp.title} at ${opp.company}.`,
+        ],
+      };
+    };
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.json({ matchAnalysis: buildDemoMatch(), opportunity: opp, demoMode: true });
+      return;
+    }
 
     const prompt = `Perform an expert Resume-to-Job-Description fit evaluation.
 Opportunity: ${opp.title} at ${opp.company} (${opp.type}, ${opp.location}, ${opp.experienceLevel})
@@ -529,35 +816,48 @@ Return ONLY valid JSON (no markdown fences):
       });
       const parsed = parseJsonObject<Record<string, unknown>>(extractResponseText(response).text);
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected response format from CareerOrbit AI.' });
+        res.json({ matchAnalysis: buildDemoMatch(), opportunity: opp, demoMode: true });
         return;
       }
-      res.json({ matchAnalysis: parsed, opportunity: opp });
+      res.json({ matchAnalysis: parsed, opportunity: opp, demoMode: false });
     } catch (err) {
       const formatted = formatGeminiError(err, 'CareerOrbit AI match analysis failed.');
       logGeminiFailure('/match-analysis', formatted, err);
-      res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
+      res.json({ matchAnalysis: buildDemoMatch(), opportunity: opp, demoMode: true });
     }
   });
 
-  // 4. AI Interview Prep for Specific Role
+  // 4. AI Interview Prep for Specific Role (with local Demo Mode fallback)
   router.post('/interview-prep', async (req: AuthenticatedRequest, res: Response) => {
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        code: 'AI_NOT_CONFIGURED',
-        error:
-          'Server AI key is not configured. Configure it in server environment variables to generate live CareerOrbit AI interview prep.',
-      });
-      return;
-    }
-
     const opp = getOpportunityById(String(req.body?.opportunityId || ''));
     if (!opp) {
       res.status(404).json({ error: 'Opportunity not found.' });
       return;
     }
     const profile = getCandidateProfileByUserId(req.authUser!.id);
+
+    const buildDemoPrep = () => {
+      const topSkills = opp.requiredSkills.slice(0, 3);
+      return {
+        interviewQuestions: [
+          `Walk through a real project where you used ${topSkills[0] || 'your core stack'} and explain the hardest bug you solved.`,
+          `How would you design a scalable, fault-tolerant workflow for ${opp.title} at ${opp.company}?`,
+          `Tell me about a time you collaborated across requirements changes and delivered measurable impact.`,
+        ],
+        gapRecommendations: [
+          `Review core fundamentals of ${opp.requiredSkills.slice(0, 4).join(', ')}.`,
+          `Prepare 2 STAR-method behavioral stories showing ownership and clear metrics.`,
+        ],
+        tailoredPitch: `Hi, I'm ${profile?.name || req.authUser!.name}. I specialize in ${(profile?.skills || []).slice(0, 3).join(', ') || topSkills.join(', ')} and am excited to apply my project experience to the ${opp.title} role at ${opp.company}.`,
+        salaryInsight: `Listed range: ${opp.compensation.amount}. Demo guidance: anchor negotiations around verified project impact, matched skills, and total compensation (base + benefits).`,
+      };
+    };
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.json({ prep: buildDemoPrep(), demoMode: true });
+      return;
+    }
 
     const prompt = `Act as an engineering hiring manager at ${opp.company} preparing interview guidance for ${opp.title}.
 Role Location: ${opp.location}, Compensation: ${opp.compensation.amount}
@@ -586,14 +886,14 @@ Return ONLY valid JSON (no markdown fences):
       });
       const parsed = parseJsonObject<Record<string, unknown>>(extractResponseText(response).text);
       if (!parsed) {
-        res.status(502).json({ error: 'Received an unexpected format from CareerOrbit AI.' });
+        res.json({ prep: buildDemoPrep(), demoMode: true });
         return;
       }
-      res.json({ prep: parsed });
+      res.json({ prep: parsed, demoMode: false });
     } catch (err) {
       const formatted = formatGeminiError(err, 'CareerOrbit AI interview prep failed.');
       logGeminiFailure('/interview-prep', formatted, err);
-      res.status(formatted.status).json({ code: formatted.code, error: formatted.error });
+      res.json({ prep: buildDemoPrep(), demoMode: true });
     }
   });
 

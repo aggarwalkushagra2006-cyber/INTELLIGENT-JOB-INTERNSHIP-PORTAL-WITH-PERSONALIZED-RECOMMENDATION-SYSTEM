@@ -141,3 +141,50 @@ export function sanitizeHttpUrl(raw: string | null | undefined, fallback = ''): 
   return isSafeHttpUrl(val) ? val : fallback;
 }
 
+export function createRateLimiter(options: {
+  windowMs: number;
+  max: number;
+  message?: string;
+}) {
+  const { windowMs, max, message = 'Too many requests. Please slow down and try again shortly.' } = options;
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+
+  return (req: Request, res: Response, next: () => void): void => {
+    const ip = String(req.ip || req.socket.remoteAddress || 'unknown');
+    const now = Date.now();
+    const existing = buckets.get(ip);
+
+    if (!existing || now >= existing.resetAt) {
+      if (buckets.size > 2000) {
+        for (const [key, entry] of buckets.entries()) {
+          if (now >= entry.resetAt) buckets.delete(key);
+        }
+      }
+      buckets.set(ip, { count: 1, resetAt: now + windowMs });
+      next();
+      return;
+    }
+
+    if (existing.count >= max) {
+      const retryAfterSec = Math.max(1, Math.ceil((existing.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({
+        code: 'RATE_LIMITED',
+        error: message,
+        retryAfterSeconds: retryAfterSec,
+      });
+      return;
+    }
+
+    existing.count += 1;
+    next();
+  };
+}
+
+export function applySecurityHeaders(_req: Request, res: Response, next: () => void): void {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  next();
+}

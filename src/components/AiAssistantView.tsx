@@ -12,6 +12,10 @@ import {
   Lightbulb,
   RotateCcw,
   Trash2,
+  Square,
+  PlusCircle,
+  Copy,
+  Check,
 } from 'lucide-react';
 import type { CandidateProfile, Opportunity } from '../types';
 import {
@@ -71,6 +75,8 @@ function FormattedMessageContent({ content }: { content: string }) {
   const lines = content.split('\n');
   const blocks: React.ReactNode[] = [];
   let listItems: { ordered: boolean; text: string }[] = [];
+  let inCodeBlock = false;
+  let codeLines: string[] = [];
 
   const flushList = (idx: number) => {
     if (listItems.length === 0) return;
@@ -96,6 +102,31 @@ function FormattedMessageContent({ content }: { content: string }) {
   };
 
   lines.forEach((rawLine, idx) => {
+    const trimmed = rawLine.trim();
+    if (trimmed.startsWith('```')) {
+      flushList(idx);
+      if (inCodeBlock) {
+        blocks.push(
+          <pre
+            key={`code-${idx}`}
+            className="my-2 p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] sm:text-xs font-mono overflow-x-auto border border-white/10"
+          >
+            <code>{codeLines.join('\n')}</code>
+          </pre>
+        );
+        codeLines = [];
+        inCodeBlock = false;
+      } else {
+        inCodeBlock = true;
+      }
+      return;
+    }
+
+    if (inCodeBlock) {
+      codeLines.push(rawLine);
+      return;
+    }
+
     const line = rawLine.trimEnd();
     const bulletMatch = line.match(/^\s*[-*•]\s+(.+)$/);
     const orderedMatch = line.match(/^\s*\d+\.\s+(.+)$/);
@@ -127,6 +158,17 @@ function FormattedMessageContent({ content }: { content: string }) {
     }
   });
 
+  if (inCodeBlock && codeLines.length > 0) {
+    blocks.push(
+      <pre
+        key="code-tail"
+        className="my-2 p-3 rounded-xl bg-slate-900 text-slate-100 text-[11px] sm:text-xs font-mono overflow-x-auto border border-white/10"
+      >
+        <code>{codeLines.join('\n')}</code>
+      </pre>
+    );
+  }
+
   flushList(lines.length);
   return <div className="space-y-1">{blocks}</div>;
 }
@@ -136,7 +178,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   opportunities,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<'chat' | 'resume' | 'matcher'>('chat');
-  const [aiStatus, setAiStatus] = useState<{ configured: boolean } | null>(null);
+  const [aiStatus, setAiStatus] = useState<{ configured: boolean; demoMode?: boolean } | null>(null);
+  const [chatDemoMode, setChatDemoMode] = useState(false);
 
   const greetingMessage = useMemo<AiChatMessageItem>(
     () => ({
@@ -153,10 +196,13 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
   const [clearingHistory, setClearingHistory] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
 
   // Resume analyzer state
   const [resumeText, setResumeText] = useState(candidateProfile.resumeText || '');
@@ -220,6 +266,20 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, chatLoading]);
 
+  const stopStreaming = () => {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+    setStreamingMsgId(null);
+    setChatLoading(false);
+  };
+
+  const handleCopyMessage = (id: string, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    });
+  };
+
   const sendPrompt = async (promptText: string, isRetry = false) => {
     const trimmed = promptText.trim();
     if (!trimmed || chatLoading) return;
@@ -230,6 +290,7 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
       role: 'user',
       content: trimmed,
     };
+    const tempAiId = `stream-ai-${Date.now()}`;
     const nextHistory = [...priorHistory, optimisticUserMsg];
 
     if (!isRetry) {
@@ -239,17 +300,56 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
     setChatError(null);
     setLastFailedPrompt(null);
     setChatLoading(true);
+    setStreamingMsgId(null);
+
+    const abortController = new AbortController();
+    streamAbortRef.current = abortController;
+    let streamedAny = false;
 
     try {
       const apiHistory = priorHistory
         .filter((m) => m.id !== 'welcome-greeting')
         .map((m) => ({ role: m.role, content: m.content }));
 
-      const res = await aiApi.chat(trimmed, apiHistory);
+      let res: { reply: string; messageId?: string; createdAt?: string; demoMode?: boolean };
+      try {
+        res = await aiApi.chatStream(
+          trimmed,
+          apiHistory,
+          (delta) => {
+            if (!streamedAny) {
+              streamedAny = true;
+              setStreamingMsgId(tempAiId);
+              setMessages([
+                ...nextHistory,
+                { id: tempAiId, role: 'assistant', content: delta },
+              ]);
+            } else {
+              setMessages((prev) =>
+                prev.map((m) => (m.id === tempAiId ? { ...m, content: m.content + delta } : m))
+              );
+            }
+          },
+          abortController.signal
+        );
+      } catch (streamErr) {
+        if (streamErr instanceof DOMException && streamErr.name === 'AbortError') {
+          return;
+        }
+        // Fallback to standard JSON endpoint only if streaming handshake failed before any token arrived
+        if (!streamedAny && streamErr instanceof ApiError && streamErr.code === 'STREAM_ERROR') {
+          res = await aiApi.chat(trimmed, apiHistory);
+        } else {
+          throw streamErr;
+        }
+      }
+
+      setChatDemoMode(Boolean(res.demoMode));
       const replyText = (res.reply || '').trim();
       if (!replyText) {
         throw new ApiError('CareerOrbit AI returned an empty response. Please retry.', 502, 'AI_EMPTY_RESPONSE');
       }
+
       setMessages([
         ...nextHistory,
         {
@@ -260,6 +360,12 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         },
       ]);
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      if (!streamedAny) {
+        setMessages(nextHistory);
+      }
       setLastFailedPrompt(trimmed);
       if (err instanceof ApiError) {
         if (err.status === 401) {
@@ -271,6 +377,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         setChatError('Unable to reach CareerOrbit AI service. Please check your connection and try again.');
       }
     } finally {
+      streamAbortRef.current = null;
+      setStreamingMsgId(null);
       setChatLoading(false);
       inputRef.current?.focus();
     }
@@ -389,13 +497,11 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
         </div>
       </div>
 
-      {aiStatus && !aiStatus.configured && (
-        <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
+      {((aiStatus && !aiStatus.configured) || chatDemoMode) && (
+        <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/50 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
           <KeyRound className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div>
-            <strong>AI Copilot is not configured on the server.</strong> Add your server AI key to{' '}
-            <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">.env</code>{' '}
-            and restart the server to activate live responses.
+            <strong>Demo Mode Active:</strong> Live AI is currently unconfigured or temporarily offline, so CareerOrbit AI Copilot is responding with local guidance computed from your real profile, skills, and portal job matches.
           </div>
         </div>
       )}
@@ -410,18 +516,42 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               <span className="font-semibold text-[#172033] dark:text-[#F8FAFC]">
                 CareerOrbit AI Copilot
               </span>
+              {((aiStatus && !aiStatus.configured) || chatDemoMode) && (
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30">
+                  Demo Mode
+                </span>
+              )}
             </div>
-            {hasSavedHistory && (
-              <button
-                type="button"
-                onClick={() => void handleClearChat()}
-                disabled={clearingHistory || chatLoading}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-rose-600 dark:hover:text-[#FFA18F] hover:bg-rose-50 dark:hover:bg-[#FF806F]/12 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{clearingHistory ? 'Clearing...' : 'Clear Chat'}</span>
-              </button>
-            )}
+            <div className="flex items-center gap-1.5">
+              {hasSavedHistory && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChatError(null);
+                      setLastFailedPrompt(null);
+                      setMessages([greetingMessage]);
+                      inputRef.current?.focus();
+                    }}
+                    disabled={chatLoading}
+                    title="Start a fresh conversation thread without deleting saved history"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#5145E5] dark:hover:text-[#FFA18F] hover:bg-indigo-50 dark:hover:bg-[#FF806F]/12 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>New Chat</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleClearChat()}
+                    disabled={clearingHistory || chatLoading}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-rose-600 dark:hover:text-[#FFA18F] hover:bg-rose-50 dark:hover:bg-[#FF806F]/12 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{clearingHistory ? 'Clearing...' : 'Clear History'}</span>
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-4 pr-2">
@@ -431,25 +561,61 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 <span>Loading conversation history...</span>
               </div>
             ) : (
-              messages.map((m, idx) => (
-                <div
-                  key={m.id || idx}
-                  className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
+              messages.map((m, idx) => {
+                const msgKey = m.id || `msg-${idx}`;
+                const isStreamingThis = m.id === streamingMsgId;
+                return (
                   <div
-                    className={`max-w-[85%] sm:max-w-[80%] p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
-                      m.role === 'user'
-                        ? 'bg-[#5145E5] text-white dark:bg-gradient-to-br dark:from-[#FF806F] dark:to-[#FFA18F] dark:text-[#050B18] dark:font-medium dark:shadow-[0_10px_26px_-10px_rgba(255,128,111,0.55)] whitespace-pre-wrap'
-                        : 'bg-[#F7F8FF] dark:bg-[#142238]/90 text-[#172033] dark:text-[#F8FAFC] border border-[#E7E9F4] dark:border-white/[0.09]'
-                    }`}
+                    key={msgKey}
+                    className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    {m.role === 'user' ? m.content : <FormattedMessageContent content={m.content} />}
+                    <div
+                      className={`group relative max-w-[85%] sm:max-w-[80%] p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                        m.role === 'user'
+                          ? 'bg-[#5145E5] text-white dark:bg-gradient-to-br dark:from-[#FF806F] dark:to-[#FFA18F] dark:text-[#050B18] dark:font-medium dark:shadow-[0_10px_26px_-10px_rgba(255,128,111,0.55)] whitespace-pre-wrap'
+                          : 'bg-[#F7F8FF] dark:bg-[#142238]/90 text-[#172033] dark:text-[#F8FAFC] border border-[#E7E9F4] dark:border-white/[0.09]'
+                      }`}
+                    >
+                      {m.role === 'user' ? (
+                        m.content
+                      ) : (
+                        <>
+                          <FormattedMessageContent content={m.content} />
+                          {isStreamingThis && (
+                            <span
+                              className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-[#5145E5] dark:bg-[#FF806F] animate-pulse"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {!isStreamingThis && m.id !== 'welcome-greeting' && (
+                            <button
+                              type="button"
+                              onClick={() => handleCopyMessage(msgKey, m.content)}
+                              title="Copy response"
+                              className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold text-[#64748B] dark:text-[#94A3B8] hover:text-[#5145E5] dark:hover:text-[#FFA18F] opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            >
+                              {copiedId === msgKey ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-500" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
 
-            {chatLoading && (
+            {chatLoading && !streamingMsgId && (
               <div className="flex justify-start">
                 <div className="inline-flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-[#F7F8FF] dark:bg-[#142238]/90 border border-[#E7E9F4] dark:border-[#FF806F]/25 text-xs text-[#64748B] dark:text-[#FFA18F]">
                   <Loader2 className="w-4 h-4 animate-spin text-[#5145E5] dark:text-[#FF806F] shrink-0" />
@@ -493,7 +659,8 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
               {[
                 'Which open internship suits my current skills best?',
                 'What 2 skills should I learn this month to reach 90%+ match?',
-                'Help me prepare a 30-second intro pitch for Razorpay.',
+                'Ask me 3 technical interview questions for my target role.',
+                'Give me a 4-week placement roadmap & fresher salary guidance in India.',
               ].map((prompt) => (
                 <button
                   key={prompt}
@@ -514,18 +681,29 @@ export const AiAssistantView: React.FC<AiAssistantViewProps> = ({
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder="Ask CareerOrbit AI about roles, missing skills, or interview strategy... (Enter to send)"
+                placeholder="Ask CareerOrbit AI about roles, resume fixes, DSA/interview prep, or roadmaps... (Enter to send)"
                 aria-label="Message AI Career Copilot"
                 className="flex-1 px-4 py-2.5 rounded-xl text-sm bg-[#F7F8FF] dark:bg-[#081426]/90 border border-[#E7E9F4] dark:border-white/[0.11] text-[#172033] dark:text-[#F8FAFC] placeholder:text-[#64748B] dark:placeholder:text-[#94A3B8]/70 focus:outline-none focus:border-[#5145E5] dark:focus:border-[#FF806F]/60 resize-none max-h-28"
               />
-              <button
-                type="submit"
-                disabled={chatLoading || !chatInput.trim()}
-                className="dark-coral-btn px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
-              >
-                {chatLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                <span>{chatLoading ? 'Sending' : 'Send'}</span>
-              </button>
+              {chatLoading ? (
+                <button
+                  type="button"
+                  onClick={stopStreaming}
+                  className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>Stop</span>
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={!chatInput.trim()}
+                  className="dark-coral-btn px-4 py-2.5 rounded-xl bg-[#5145E5] hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 transition-all"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Send</span>
+                </button>
+              )}
             </form>
           </div>
         </div>

@@ -518,7 +518,7 @@ export interface AiChatMessageItem {
 }
 
 export const aiApi = {
-  status: () => request<{ configured: boolean }>('/api/ai/status'),
+  status: () => request<{ configured: boolean; demoMode?: boolean }>('/api/ai/status'),
 
   getChatHistory: () => request<{ messages: AiChatMessageItem[] }>('/api/ai/chat/history'),
 
@@ -528,11 +528,100 @@ export const aiApi = {
     }),
 
   chat: (message: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
-    request<{ reply: string; messageId?: string; createdAt?: string }>('/api/ai/chat', {
+    request<{ reply: string; messageId?: string; createdAt?: string; demoMode?: boolean }>('/api/ai/chat', {
       method: 'POST',
       body: JSON.stringify({ message, history }),
       timeoutMs: 110_000,
     }),
+
+  chatStream: async (
+    message: string,
+    history: { role: 'user' | 'assistant'; content: string }[],
+    onDelta: (delta: string) => void,
+    signal?: AbortSignal
+  ): Promise<{ reply: string; messageId?: string; createdAt?: string; demoMode?: boolean }> => {
+    const headers = new Headers({
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      'X-Requested-With': 'XMLHttpRequest',
+    });
+    if (inMemoryToken) {
+      headers.set('Authorization', `Bearer ${inMemoryToken}`);
+    }
+
+    const res = await fetch('/api/ai/chat/stream', {
+      method: 'POST',
+      headers,
+      credentials: 'include',
+      body: JSON.stringify({ message, history }),
+      signal,
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('text/event-stream') || !res.body) {
+      const raw = await res.text();
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        // Non-JSON response handled below
+      }
+      throw new ApiError(
+        String(parsed.error || `Request failed (${res.status})`),
+        res.status || 502,
+        typeof parsed.code === 'string' ? parsed.code : 'STREAM_ERROR'
+      );
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let reply = '';
+    let messageId: string | undefined;
+    let createdAt: string | undefined;
+    let demoMode: boolean | undefined;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const parts = buffer.split('\n\n');
+      buffer = parts.pop() || '';
+      for (const block of parts) {
+        const line = block
+          .split('\n')
+          .find((l) => l.startsWith('data:'));
+        if (!line) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr) continue;
+        let evt: Record<string, unknown>;
+        try {
+          evt = JSON.parse(jsonStr) as Record<string, unknown>;
+        } catch {
+          continue;
+        }
+        if (typeof evt.error === 'string') {
+          throw new ApiError(
+            evt.error,
+            typeof evt.status === 'number' ? evt.status : 502,
+            typeof evt.code === 'string' ? evt.code : 'AI_UPSTREAM_ERROR'
+          );
+        }
+        if (typeof evt.delta === 'string' && evt.delta) {
+          reply += evt.delta;
+          onDelta(evt.delta);
+        }
+        if (evt.done) {
+          if (typeof evt.messageId === 'string') messageId = evt.messageId;
+          if (typeof evt.createdAt === 'string') createdAt = evt.createdAt;
+          if (typeof evt.demoMode === 'boolean') demoMode = evt.demoMode;
+        }
+      }
+    }
+
+    return { reply: reply.trim(), messageId, createdAt, demoMode };
+  },
 
   analyzeResume: (resumeText: string, targetRole?: string) =>
     request<{ analysis: AiResumeAnalysisResult }>('/api/ai/resume-analysis', {
@@ -842,3 +931,75 @@ export const recruiterApi = {
     }),
 };
 
+export interface LiveJobItem {
+  id: string;
+  source: 'Remotive' | 'Arbeitnow' | 'Jobicy' | 'Adzuna India' | 'Jooble India' | 'Demo Dataset';
+  sourceType: 'live-api' | 'demo-local';
+  title: string;
+  company: string;
+  location: string;
+  state: string;
+  workMode: 'Remote' | 'Hybrid' | 'On-site';
+  type: 'job' | 'internship';
+  sector: 'Private' | 'Government';
+  employmentType: string;
+  category: string;
+  experienceLevel: string;
+  salary: string | null;
+  postedAt: string | null;
+  deadline: string | null;
+  applyUrl: string;
+  summary: string;
+  skills: string[];
+}
+
+export interface LiveSourceStatus {
+  source: string;
+  status: 'ok' | 'demo' | 'unconfigured' | 'unavailable';
+  count: number;
+  message: string;
+}
+
+export interface OfficialPortalLink {
+  name: string;
+  category: 'Government' | 'Internship' | 'All-India';
+  description: string;
+  url: string;
+}
+
+export interface LiveJobsResponse {
+  items: LiveJobItem[];
+  total: number;
+  totalCached: number;
+  cached: boolean;
+  demoMode: boolean;
+  demoCount: number;
+  lastUpdated: string;
+  sources: LiveSourceStatus[];
+  officialPortals: OfficialPortalLink[];
+}
+
+export const liveJobsApi = {
+  search: (params?: {
+    q?: string;
+    state?: string;
+    workMode?: string;
+    type?: 'all' | 'job' | 'internship';
+    sector?: string;
+    includeRemote?: boolean;
+    refresh?: boolean;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params?.q) sp.set('q', params.q);
+    if (params?.state && params.state !== 'All') sp.set('state', params.state);
+    if (params?.workMode && params.workMode !== 'All') sp.set('workMode', params.workMode);
+    if (params?.type && params.type !== 'all') sp.set('type', params.type);
+    if (params?.sector && params.sector !== 'All') sp.set('sector', params.sector);
+    if (params?.includeRemote) sp.set('includeRemote', '1');
+    if (params?.refresh) sp.set('refresh', '1');
+    const qs = sp.toString();
+    return request<LiveJobsResponse>(`/api/live-jobs${qs ? `?${qs}` : ''}`, {
+      timeoutMs: 25_000,
+    });
+  },
+};
