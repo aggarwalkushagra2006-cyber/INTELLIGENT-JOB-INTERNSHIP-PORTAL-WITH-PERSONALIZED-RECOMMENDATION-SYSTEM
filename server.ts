@@ -19,7 +19,7 @@ async function startServer() {
 
   const app = express();
   const PORT = Number(process.env.PORT || 3000);
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '10mb' }));
@@ -84,7 +84,11 @@ async function startServer() {
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
     }
-    app.get('*', (_req: Request, res: Response) => {
+    app.get('*', (req: Request, res: Response) => {
+      if (req.path.startsWith('/api')) {
+        res.status(404).json({ error: 'API endpoint not found.' });
+        return;
+      }
       const distIndex = path.join(distPath, 'index.html');
       if (fs.existsSync(distIndex)) {
         res.sendFile(distIndex);

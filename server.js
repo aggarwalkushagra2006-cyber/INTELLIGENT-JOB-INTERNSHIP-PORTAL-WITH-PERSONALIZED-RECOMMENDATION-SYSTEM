@@ -1,69 +1,23 @@
-import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import fs from 'fs';
-import dotenv from 'dotenv';
-
-dotenv.config();
+/**
+ * Compatibility entry point that delegates to the full-stack Express + API server (server.ts).
+ * Prevents accidentally starting a static-only server that returns HTML for /api/* routes.
+ */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const serverTsPath = path.join(__dirname, 'server.ts');
 
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-// CORS middleware
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
-
-app.use(express.json());
-
-// API health check
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    service: 'CareerOrbit AI Portal',
-    timestamp: new Date().toISOString()
+try {
+  await import('./server.ts');
+} catch {
+  // Fallback for Node versions older than 22.6 without native TypeScript stripping
+  const bin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  const child = spawn(bin, ['tsx', serverTsPath, ...process.argv.slice(2)], {
+    stdio: 'inherit',
+    env: process.env,
   });
-});
-
-// Serve static files from 'dist' (Vite build output)
-const distPath = path.join(__dirname, 'dist');
-if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
+  child.on('exit', (code) => process.exit(code ?? 0));
 }
-
-// Also serve root static files
-app.use(express.static(__dirname));
-
-// HTML routes
-app.get('/portal', (req, res) => {
-  const portalPath = path.join(__dirname, 'portal.html');
-  if (fs.existsSync(portalPath)) {
-    res.sendFile(portalPath);
-  } else {
-    res.redirect('/');
-  }
-});
-
-// SPA fallback for all remaining routes
-app.get('*', (req, res) => {
-  const distIndex = path.join(__dirname, 'dist', 'index.html');
-  if (fs.existsSync(distIndex)) {
-    res.sendFile(distIndex);
-  } else {
-    res.sendFile(path.join(__dirname, 'index.html'));
-  }
-});
-
-// Start server listening on 0.0.0.0
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`✓ CareerOrbit AI server running on http://0.0.0.0:${PORT}`);
-});

@@ -99,13 +99,30 @@ async function request<T>(
       data = JSON.parse(text) as Record<string, unknown>;
       parsedAsJson = true;
     } catch {
-      const trimmed = text.trimStart();
-      if (trimmed.startsWith('<!') || trimmed.startsWith('<html')) {
-        data = {
-          code: 'INVALID_API_RESPONSE',
-          error:
-            'Received HTML instead of an API response. Make sure you started the full-stack server with "npm run dev" (port 3000).',
-        };
+      const trimmedLower = text.trimStart().toLowerCase();
+      if (trimmedLower.startsWith('<!doctype') || trimmedLower.startsWith('<!') || trimmedLower.startsWith('<html')) {
+        if (res.status === 504) {
+          data = {
+            code: 'GATEWAY_TIMEOUT',
+            error: 'The server took too long to respond (504). Please try again.',
+          };
+        } else if (res.status === 502 || res.status === 503) {
+          data = {
+            code: 'SERVER_UNAVAILABLE',
+            error: 'The backend server is restarting or temporarily unavailable. Please wait a moment and retry.',
+          };
+        } else if (res.status === 401 || res.status === 403) {
+          data = {
+            code: 'AUTH_REQUIRED',
+            error: 'Your session expired or access was blocked. Please refresh the page and sign in again.',
+          };
+        } else {
+          data = {
+            code: 'INVALID_API_RESPONSE',
+            error:
+              'API server is not reachable on this origin (received HTML instead of JSON). If running locally, start the full-stack server with "npm run dev" and open http://localhost:3000.',
+          };
+        }
       } else {
         data = { error: text || 'Unexpected server response.' };
       }
